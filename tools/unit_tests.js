@@ -709,7 +709,7 @@ test("the add-entry script names the button on a page that has one, and does not
     setAttribute: (key, value) => {
       attrs[key] = value;
     },
-    addEventListener: () => {},
+    addEventListener: () => undefined,
   };
   loadInBrowser(path.join(ROOT, "site", "assets", "add-entry.js"), {
     querySelector: (selector) =>
