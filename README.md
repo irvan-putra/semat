@@ -59,10 +59,26 @@ off, is a change to that one file.
 
 ## The counter
 
-Eka asked for a counter beside each link. It is not on yet: a static page cannot count an open, so
-the number has to come from a service, and choosing one is [#1](https://github.com/irvan-putra/semat/issues/1).
-`site/assets/counts.js` is the seam, and with nothing configured the counter stays hidden rather
-than showing a number nobody measured.
+GoatCounter counts two things per entry: the visit to the entry's page, and the click on its link.
+Both numbers sit on the entry page and both are read back from GoatCounter's public counter route,
+so a reader sees what other people did without needing an account anywhere.
+
+Setup, once, by the owner:
+
+1. Create the site at goatcounter.com and note its code: the address is `https://<code>.goatcounter.com`.
+2. In that site's settings, switch on **Allow adding visitor counts on your website**. Without it
+   the counter route refuses every read, and the numbers stay hidden.
+3. Put the code in `site/assets/counts.js` (`CONFIG.code`). While it is empty nothing is counted
+   and nothing is shown, rather than a zero nobody measured.
+
+What the numbers are not: GoatCounter caches counts for about four hours, so the figure on the page
+is the last update rather than a minute ago; and a click is sent as the browser leaves the page, so
+one is occasionally lost. The page says both under the numbers too.
+
+The visit is counted on the entry's own path (`/e/<slug>/`) rather than on the address the board is
+served from, so an entry counts the same at vanipy.com/semat/ and at irvan-putra.github.io/semat/.
+`site/assets/counts.js` is the only file that knows any of this, and the click is a
+`data-goatcounter-click` on the link itself.
 
 ## Checks
 
@@ -90,7 +106,6 @@ names.
 One line per open item, each pointing at the issue that carries it: what it says, what done looks
 like, and what is still open to decide.
 
-- [#1 Count opens per link, so the counter on an entry means something](https://github.com/irvan-putra/semat/issues/1)
 - [#2 Report an entry's link when it stops working, weekly and never on a push](https://github.com/irvan-putra/semat/issues/2)
 - [#3 Turn a pasted chat message into an entry file](https://github.com/irvan-putra/semat/issues/3)
 - [#4 Publish the whole board as one JSON file](https://github.com/irvan-putra/semat/issues/4)

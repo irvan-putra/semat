@@ -329,6 +329,8 @@ test("an entry page carries the link, the counter line and the comment box", () 
   const html = pages.entryPage(data, data.entries[0]);
   assert.match(html, /Open the link/);
   assert.match(html, /data-count-key="e\/an-entry" hidden/);
+  assert.match(html, /data-count="clicks"/);
+  assert.match(html, /data-goatcounter-click="\/e\/an-entry\/click"/);
   assert.match(html, /data-feedback/);
 });
 
@@ -423,11 +425,16 @@ test("the built site's own links all resolve", () => {
 // document, once without.
 function fakeDocument(options) {
   const appended = [];
-  const slot = { textContent: "" };
+  const opens = { textContent: "" };
+  const clicks = { textContent: "" };
   const line = {
     hidden: true,
     getAttribute: () => "e/an-entry",
-    querySelector: (selector) => (selector === "[data-count]" ? slot : null),
+    querySelector: (selector) => {
+      if (selector === '[data-count="opens"]') return opens;
+      if (selector === '[data-count="clicks"]') return clicks;
+      return null;
+    },
   };
   const createElement = (tag) => {
     const node = { tagName: tag, attrs: {} };
@@ -438,9 +445,11 @@ function fakeDocument(options) {
   };
   return {
     appended,
-    slot,
+    clicks,
+    opens,
     line,
     createElement,
+    body: { appendChild: (node) => appended.push(node) },
     querySelector: (selector) => {
       if (selector === "[data-feedback]") {
         return options.box
@@ -484,35 +493,83 @@ test("the page scripts load without a document, as a script with no page does", 
   assert.equal(typeof global.sematCounts.mount, "function");
 });
 
-test("the counter stays hidden until a service is configured", () => {
+test("the counter stays hidden until a site code is set", () => {
   const doc = fakeDocument({ line: true });
   loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc);
   assert.equal(doc.line.hidden, true);
-  assert.equal(global.sematCounts.mount(doc, { provider: "none" }), null);
+  assert.equal(doc.appended.length, 0);
+  assert.equal(global.sematCounts.mount(doc, { code: "" }, null), null);
+  assert.equal(global.sematCounts.start(doc, global, { code: "" }), null);
+});
+
+test("a configured counter counts the visit on the entry's own path", () => {
+  const doc = fakeDocument({ line: true });
+  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc);
+  const config = { code: "irvan", script: "https://gc.zgo.at/count.js" };
+  const script = global.sematCounts.start(doc, global, config);
+  assert.equal(script.src, "https://gc.zgo.at/count.js");
   assert.equal(
-    global.sematCounts.mount(fakeDocument({ line: false }), {
-      provider: "goatcounter",
-    }),
+    script.attrs["data-goatcounter"],
+    "https://irvan.goatcounter.com/count",
+  );
+  assert.equal(global.goatcounter.path, "/e/an-entry/");
+  assert.equal(doc.appended.length, 1);
+  assert.equal(
+    global.sematCounts.start(fakeDocument({ line: false }), global, config),
     null,
   );
 });
 
-test("a configured counter fills the line and shows it", async () => {
+test("both numbers are read back and shown", async () => {
   const doc = fakeDocument({ line: true });
   loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc);
   const asked = [];
-  const count = await global.sematCounts.mount(
+  const doFetch = (url) => {
+    asked.push(url);
+    const count = url.endsWith("/click.json") ? "3" : "11";
+    return Promise.resolve({ json: () => Promise.resolve({ count }) });
+  };
+  const counts = await global.sematCounts.mount(
     doc,
-    { provider: "goatcounter", endpoint: "https://count.example/count?p=" },
-    (url) => {
-      asked.push(url);
-      return Promise.resolve({ json: () => Promise.resolve({ count: 12 }) });
-    },
+    { code: "irvan" },
+    doFetch,
   );
-  assert.equal(count, 12);
-  assert.deepEqual(asked, ["https://count.example/count?p=e%2Fan-entry"]);
-  assert.equal(doc.slot.textContent, "12");
+  assert.deepEqual(counts, { clicks: 3, opens: 11 });
+  assert.deepEqual(asked, [
+    "https://irvan.goatcounter.com/counter/e/an-entry.json",
+    "https://irvan.goatcounter.com/counter/e/an-entry/click.json",
+  ]);
+  assert.equal(doc.opens.textContent, "11");
+  assert.equal(doc.clicks.textContent, "3");
   assert.equal(doc.line.hidden, false);
+  assert.equal(
+    global.sematCounts.mount(
+      fakeDocument({ line: false }),
+      { code: "irvan" },
+      doFetch,
+    ),
+    null,
+  );
+});
+
+test("a counter that cannot be read leaves the numbers hidden", async () => {
+  const doc = fakeDocument({ line: true });
+  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc);
+  const off = () => Promise.reject(new Error("off"));
+  assert.equal(
+    await global.sematCounts.mount(doc, { code: "irvan" }, off),
+    null,
+  );
+  assert.equal(doc.line.hidden, true);
+  const half = (url) =>
+    url.endsWith("/click.json")
+      ? Promise.reject(new Error("off"))
+      : Promise.resolve({ json: () => Promise.resolve({ count: "2" }) });
+  assert.equal(
+    await global.sematCounts.mount(doc, { code: "irvan" }, half),
+    null,
+  );
+  assert.equal(doc.line.hidden, true);
 });
 
 test("each command says what it did, and fails when the board or a link is wrong", () => {
