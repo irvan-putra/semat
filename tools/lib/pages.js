@@ -74,20 +74,31 @@ ${page.body}
 </footer>
 <script src="${page.base}assets/feedback.js" defer></script>
 <script src="${page.base}assets/counts.js" defer></script>
+<script src="${page.base}assets/add-entry.js" defer></script>
 </body>
 </html>
 `;
 }
 
 /**
- * The three numbers at the top of the board.
+ * The three numbers at the top of a page, each one a link to the list it counts.
+ *
+ * No script is involved: the count is an ordinary link. On the board it opens that list; on a list
+ * it points back at the board, so pressing the same count twice reads as a toggle rather than a
+ * one-way jump.
  * @param {{categories: any[], people: any[], entries: any[]}} board
+ * @param {{base?: string, current?: string}} [where]
  */
-function counters(board) {
+function counters(board, where) {
+  const base = where === undefined ? "" : where.base;
+  const current = where === undefined ? "" : where.current;
+  const home = base === "" ? "#entries" : base;
+  const categories = current === "categories" ? home : `${base}c/`;
+  const people = current === "people" ? home : `${base}p/`;
   return `<ul class="counters">
-<li><strong>${board.entries.length}</strong> links</li>
-<li><strong>${board.categories.length}</strong> categories</li>
-<li><strong>${peopleOf(board).length}</strong> people</li>
+<li><a href="${home}"><strong>${board.entries.length}</strong> links</a></li>
+<li><a href="${categories}"><strong>${board.categories.length}</strong> categories</a></li>
+<li><a href="${people}"><strong>${peopleOf(board).length}</strong> people</a></li>
 </ul>`;
 }
 
@@ -148,8 +159,8 @@ function counterLine(slug) {
 function addEntryBox(url) {
   return `<section class="add" aria-labelledby="add-heading">
 <h2 id="add-heading">Add an entry</h2>
-<p class="note">Opens GitHub's new-file page with the entry started for you: change the fields, name the file after the link, and propose it. It arrives as a pull request, and nothing shows here until it has been reviewed.</p>
-<p><a class="button" href="${escapeHtml(url)}">Add an entry</a></p>
+<p class="note">Opens GitHub's new-file page with the entry started for you, under a file name of its own so two people never land on the same one. Change the fields and propose it: it arrives as a pull request, and nothing shows here until it has been reviewed.</p>
+<p><a class="button" href="${escapeHtml(url)}" data-add-entry>Add an entry</a></p>
 </section>`;
 }
 
@@ -183,9 +194,71 @@ ${entryList(byNewest(entries), board, "")}
       "A board for the links the Build Club Jakarta group shares, grouped by category and by who posted them.",
     body: `${counters(board)}
 ${addEntryBox(addEntryUrl)}
+<div id="entries">
 ${pinnedSection}
 ${sections.join("\n")}
+</div>
 ${feedbackBox("the board")}`,
+  });
+}
+
+/**
+ * Every category, each one a link to its own page.
+ * @param {{categories: any[], people: any[], entries: any[]}} board
+ */
+function categoriesPage(board) {
+  const rows = board.categories
+    .map((category) => {
+      const count = board.entries.filter(
+        (entry) => entry.category === category.slug,
+      ).length;
+      return `<li class="entry">
+<h3><a href="${category.slug}/">${escapeHtml(category.name)}</a></h3>
+<p class="description">${escapeHtml(category.description)}</p>
+<p class="meta">${count} link${count === 1 ? "" : "s"}</p>
+</li>`;
+    })
+    .join("\n");
+  return layout({
+    base: "../",
+    title: "Categories: semat",
+    description: "Every category on the board, and what is filed under it.",
+    body: `<p class="crumb"><a href="../">the board</a></p>
+<h1>Categories</h1>
+${counters(board, { base: "../", current: "categories" })}
+<ul class="entries">
+${rows}
+</ul>`,
+  });
+}
+
+/**
+ * Everyone with a page on the board, each one a link to theirs.
+ * @param {{categories: any[], people: any[], entries: any[]}} board
+ */
+function peoplePage(board) {
+  const rows = peopleOf(board)
+    .map((person) => {
+      const count = board.entries.filter(
+        (entry) => entry.uploader === person.handle,
+      ).length;
+      return `<li class="entry">
+<h3><a href="${person.handle}/">${escapeHtml(person.name)}</a></h3>
+${person.bio === "" ? "" : `<p class="description">${escapeHtml(person.bio)}</p>`}
+<p class="meta">${count} link${count === 1 ? "" : "s"}</p>
+</li>`;
+    })
+    .join("\n");
+  return layout({
+    base: "../",
+    title: "People: semat",
+    description: "Everyone who has posted a link to the board.",
+    body: `<p class="crumb"><a href="../">the board</a></p>
+<h1>People</h1>
+${counters(board, { base: "../", current: "people" })}
+<ul class="entries">
+${rows}
+</ul>`,
   });
 }
 
@@ -203,6 +276,7 @@ function categoryPage(board, category) {
     description: category.description,
     body: `<p class="crumb"><a href="../../">the board</a></p>
 <h1>${escapeHtml(category.name)}</h1>
+${counters(board, { base: "../../", current: "categories" })}
 <p class="note">${escapeHtml(category.description)}</p>
 ${entryList(entries, board, "../../")}
 ${feedbackBox(`the ${category.name} list`)}`,
@@ -233,6 +307,7 @@ function personPage(board, person) {
     description: `The links ${person.name} posted to the board.`,
     body: `<p class="crumb"><a href="../../">the board</a></p>
 <h1>${escapeHtml(person.name)}</h1>
+${counters(board, { base: "../../", current: "people" })}
 ${person.bio === "" ? "" : `<p class="note">${escapeHtml(person.bio)}</p>`}
 ${linkList}
 <p class="count">${entries.length} link${entries.length === 1 ? "" : "s"} posted</p>
@@ -265,11 +340,13 @@ ${feedbackBox(entry.title)}`,
 
 module.exports = {
   addEntryBox,
+  categoriesPage,
   categoryPage,
   counters,
   entryPage,
   escapeHtml,
   formatDate,
   indexPage,
+  peoplePage,
   personPage,
 };

@@ -16,6 +16,8 @@ const pages = require("./pages");
 function pageFiles(board, addEntryUrl) {
   return [
     { file: "index.html", html: pages.indexPage(board, addEntryUrl) },
+    { file: "c/index.html", html: pages.categoriesPage(board) },
+    { file: "p/index.html", html: pages.peoplePage(board) },
     ...board.categories.map((category) => ({
       file: `c/${category.slug}/index.html`,
       html: pages.categoryPage(board, category),

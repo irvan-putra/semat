@@ -4,7 +4,7 @@ One link, one file. Say in a line what it is if the title does not.
 
 ## An entry
 
-- [ ] The file is in `data/entries/`, named after the link: lowercase letters, digits and dashes, as `some-link.json`. The editor proposes `new-entry.json`; rename it.
+- [ ] The file is in `data/entries/`. The button gives it a name of its own, like `entry-2026-12-30-7k2m.json`, so two people never land on the same path. You may rename it to something readable, such as `some-link.json`; renaming is optional, and the name only has to be lowercase letters, digits and dashes.
 - [ ] `url` is an https address that opens without an account.
 - [ ] `title` is a few words, and `description` is one or two sentences on what it is and why someone here would open it.
 - [ ] `category` is one of the categories in `data/categories.json`.
@@ -17,7 +17,7 @@ The check on this pull request names the file and the field for anything that is
 
 - A shop, referral or affiliate link, or anything whose point is to sell something.
 - A link with no description, or one nobody can open without an account.
-- A duplicate: the same link is already on the board.
+- A duplicate: the same link is already on the board. The build refuses it however the two files are named, and says which two.
 
 ## A profile, if you want one
 

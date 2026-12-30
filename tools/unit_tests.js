@@ -74,7 +74,7 @@ function boardDir(overrides) {
     JSON.stringify({ url: "https://PASTE-THE-LINK-HERE", title: "A title" }),
   );
   fs.mkdirSync(path.join(root, "site", "assets"), { recursive: true });
-  for (const name of ["site.css", "feedback.js", "counts.js"]) {
+  for (const name of ["site.css", "feedback.js", "counts.js", "add-entry.js"]) {
     fs.writeFileSync(
       path.join(root, "site", "assets", name),
       "/* a fixture asset */\n",
@@ -277,6 +277,62 @@ test("the board counts what it holds", () => {
   assert.match(pages.counters(boardOf()), /<strong>1<\/strong> links/);
 });
 
+test("the three counts are links, and each one toggles back from its own list", () => {
+  const data = boardOf();
+  const onBoard = pages.counters(data);
+  assert.match(onBoard, /href="#entries"><strong>1<\/strong> links/);
+  assert.match(onBoard, /href="c\/"><strong>2<\/strong> categories/);
+  assert.match(onBoard, /href="p\/"><strong>1<\/strong> people/);
+
+  const onCategories = pages.counters(data, {
+    base: "../",
+    current: "categories",
+  });
+  assert.match(onCategories, /href="..\/"><strong>1<\/strong> links/);
+  assert.match(onCategories, /href="..\/"><strong>2<\/strong> categories/);
+  assert.match(onCategories, /href="..\/p\/"><strong>1<\/strong> people/);
+
+  const onPeople = pages.counters(data, { base: "../../", current: "people" });
+  assert.match(onPeople, /href="..\/..\/"><strong>1<\/strong> people/);
+  assert.match(onPeople, /href="..\/..\/c\/"><strong>2<\/strong> categories/);
+});
+
+test("a count of none and a count of two both read correctly", () => {
+  const empty = pages.categoriesPage(boardOf({ entries: [] }));
+  assert.match(empty, /0 links/);
+  const two = pages.categoriesPage(
+    boardOf({
+      entries: [
+        { slug: "one", ...entry() },
+        { slug: "two", ...entry({ url: "https://example.org/b" }) },
+      ],
+    }),
+  );
+  assert.match(two, /2 links/);
+});
+
+test("a person with no profile still gets a row on the people page", () => {
+  const html = pages.peoplePage(
+    boardOf({ people: [], entries: [{ slug: "an-entry", ...entry() }] }),
+  );
+  assert.match(html, /<a href="eka\/">eka<\/a>/);
+  assert.doesNotMatch(html, /class="description"/);
+});
+
+test("the categories page lists every category with what is filed under it", () => {
+  const html = pages.categoriesPage(boardOf());
+  assert.match(html, /<h1>Categories<\/h1>/);
+  assert.match(html, /<a href="tools\/">Tools<\/a>/);
+  assert.match(html, /1 link</);
+});
+
+test("the people page lists everyone with what they posted", () => {
+  const html = pages.peoplePage(boardOf());
+  assert.match(html, /<h1>People<\/h1>/);
+  assert.match(html, /<a href="eka\/">Eka<\/a>/);
+  assert.match(html, /1 link</);
+});
+
 test("the board page shows the pinned entry, every category, and the counters", () => {
   const html = pages.indexPage(
     boardOf({
@@ -347,6 +403,8 @@ test("every page the board has is in the list", () => {
   const files = site.pageFiles(boardOf()).map((page) => page.file);
   assert.deepEqual(files, [
     "index.html",
+    "c/index.html",
+    "p/index.html",
     "c/tools/index.html",
     "c/reading/index.html",
     "p/eka/index.html",
@@ -358,7 +416,7 @@ test("the build writes every page and copies the assets", () => {
   const root = boardDir();
   const outDir = path.join(root, "_site");
   const result = site.buildSite({ root, outDir });
-  assert.deepEqual(result, { assets: 3, pages: 5 });
+  assert.deepEqual(result, { assets: 4, pages: 7 });
   assert.ok(fs.existsSync(path.join(outDir, "e", "an-entry", "index.html")));
   assert.ok(fs.existsSync(path.join(outDir, "assets", "site.css")));
 });
@@ -566,6 +624,103 @@ function loadInBrowser(file, doc, fetcher) {
   }
 }
 
+test("the button's file name is the day plus four random characters", () => {
+  loadInBrowser(path.join(ROOT, "site", "assets", "add-entry.js"), null);
+  const now = new Date("2026-12-30T10:00:00Z");
+  assert.equal(
+    global.sematAddEntry.nameFor(now, () => 0),
+    "entry-2026-12-30-aaaa.json",
+  );
+  assert.equal(
+    global.sematAddEntry.nameFor(now, () => 0.999),
+    "entry-2026-12-30-9999.json",
+  );
+  assert.notEqual(
+    global.sematAddEntry.nameFor(now, () => 0.1),
+    global.sematAddEntry.nameFor(now, () => 0.9),
+  );
+});
+
+test("a generated name is a slug the build takes, and the link keeps its path and skeleton", () => {
+  const name = global.sematAddEntry.nameFor(
+    new Date("2026-12-30T10:00:00Z"),
+    () => 0.5,
+  );
+  const href = global.sematAddEntry.hrefFor(addEntry.newFileUrl(ROOT), name);
+  const parsed = new URL(href);
+  assert.equal(parsed.pathname, "/irvan-putra/semat/new/main/data/entries");
+  assert.equal(parsed.searchParams.get("filename"), name);
+  assert.equal(parsed.searchParams.get("value"), addEntry.templateFor(ROOT));
+  assert.deepEqual(
+    board.validate(
+      boardOf({
+        entries: [{ slug: name.replace(/\.json$/, ""), ...entry() }],
+      }),
+    ),
+    [],
+  );
+});
+
+test("the button is named on the page, and named again on every press", () => {
+  const attrs = {
+    href: "https://github.com/irvan-putra/semat/new/main/data/entries?filename=new-entry.json&value=x",
+  };
+  const listeners = [];
+  const link = {
+    getAttribute: (key) => attrs[key],
+    setAttribute: (key, value) => {
+      attrs[key] = value;
+    },
+    addEventListener: (type, handler) => listeners.push(handler),
+    press: () => listeners.forEach((handler) => handler()),
+  };
+  const doc = { querySelector: () => link };
+  const now = new Date("2026-12-30T10:00:00Z");
+  let drawn = 0;
+  const random = () => {
+    drawn += 1;
+    return drawn / 10;
+  };
+  const first = global.sematAddEntry.start(doc, now, random);
+  assert.equal(
+    attrs.href,
+    global.sematAddEntry.hrefFor(
+      "https://github.com/irvan-putra/semat/new/main/data/entries?filename=new-entry.json&value=x",
+      first,
+    ),
+  );
+  assert.match(first, /^entry-2026-12-30-[a-z0-9]{4}\.json$/);
+  link.press();
+  const second = new URL(attrs.href).searchParams.get("filename");
+  assert.notEqual(second, first);
+  assert.match(second, /^entry-2026-12-30-[a-z0-9]{4}\.json$/);
+  assert.equal(
+    global.sematAddEntry.start({ querySelector: () => null }, now, random),
+    null,
+  );
+});
+
+test("the add-entry script names the button on a page that has one, and does nothing without", () => {
+  const attrs = {
+    href: "https://github.com/irvan-putra/semat/new/main/data/entries?filename=new-entry.json&value=x",
+  };
+  const link = {
+    getAttribute: (key) => attrs[key],
+    setAttribute: (key, value) => {
+      attrs[key] = value;
+    },
+    addEventListener: () => {},
+  };
+  loadInBrowser(path.join(ROOT, "site", "assets", "add-entry.js"), {
+    querySelector: (selector) =>
+      selector === "[data-add-entry]" ? link : null,
+  });
+  assert.match(
+    new URL(attrs.href).searchParams.get("filename"),
+    /^entry-\d{4}-\d{2}-\d{2}-[a-z0-9]{4}\.json$/,
+  );
+});
+
 test("the comment box adds utterances, and adds nothing when there is nothing to add it to", () => {
   const doc = fakeDocument({ box: true });
   loadInBrowser(path.join(ROOT, "site", "assets", "feedback.js"), doc);
@@ -584,6 +739,8 @@ test("the comment box adds utterances, and adds nothing when there is nothing to
 test("the page scripts load without a document, as a script with no page does", () => {
   loadInBrowser(path.join(ROOT, "site", "assets", "feedback.js"), null);
   assert.equal(typeof global.sematFeedback.mount, "function");
+  loadInBrowser(path.join(ROOT, "site", "assets", "add-entry.js"), null);
+  assert.equal(typeof global.sematAddEntry.nameFor, "function");
   loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), null);
   assert.equal(typeof global.sematCounts.mount, "function");
 });
@@ -724,8 +881,8 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runLinks(paths, out), 0);
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
-    "build: 5 pages and 3 assets in _site/",
-    "links: 37 local links in 5 pages, 0 problem(s)",
+    "build: 7 pages and 4 assets in _site/",
+    "links: 75 local links in 7 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 

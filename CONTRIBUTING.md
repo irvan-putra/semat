@@ -5,14 +5,17 @@ approval: nothing lands on the board without a person reading it.
 
 The easiest way is the **Add an entry** button on the board. It opens GitHub's new-file page in
 `data/entries/` with the entry skeleton already in the box, from `data/entry-template.json`. Change
-the fields, rename the file after the link, and press **Propose new file**: that makes a branch and
-a pull request, and nothing lands on `main` without review.
+the fields and press **Propose new file**: that makes a branch and a pull request, and nothing lands
+on `main` without review. The button gives the file a name of its own, like
+`entry-2026-12-30-7k2m.json`, so two people never land on the same path; renaming it to something
+readable is optional.
 
 A profile in `data/people/` is optional. An entry that names a handle with no profile still builds:
 the person appears on the board under their handle until they write one.
 
 1. Add `data/entries/<slug>.json` in the shape the README shows. The slug is the file name.
-2. If the poster is new, add `data/people/<handle>.json` with their name and a sentence about them.
+2. A profile is optional: `data/people/<handle>.json` adds a real name, a sentence about them and
+   their own links. Without one the entry appears under the handle it names.
 3. Open the pull request. `npm run check` runs on it: the entry has to pass every rule in
    `tools/lib/board.js`, and the site has to build.
 
