@@ -7,8 +7,9 @@ appears on the board until someone approves it, so shop links and spam never lan
 can be read grouped by category or by who posted them. The chat stays the conversation; semat is
 the record that does not get buried.
 
-The board: <https://vanipy.com/semat/> once Pages is switched on (Settings, Pages, Source: GitHub
-Actions, a one-time click only the owner can make).
+The board: <https://vanipy.com/semat/>, published by GitHub Pages from every push to `main`
+(`.github/workflows/pages.yml`). The address is the custom domain the account's Pages site already
+carries, so no per-repository setting is involved.
 
 ## Post a link
 
