@@ -1,4 +1,12 @@
 extends: default
+
+# The repository's own YAML, and nothing a dependency ships. `npm install` puts
+# node_modules at the root before the checks run, and yamllint descends into it:
+# reusify's dependabot.yml and fast-uri's workflows are not ours to reformat, and
+# failing on them says nothing about this repository. _site is the build's output.
+ignore: |
+  node_modules/
+  _site/
 rules:
   # Line length is off on purpose: line-length limits are bikeshedding. See README.
   line-length: disable
