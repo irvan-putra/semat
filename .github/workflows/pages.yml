@@ -1,0 +1,67 @@
+name: Deploy the board to GitHub Pages
+
+# Pages has to be switched on once per repository, in Settings. Until it is, this stops after the
+# checks with a notice saying so, instead of failing. A workflow token cannot switch it on itself:
+# creating a Pages site needs Administration write, which GITHUB_TOKEN cannot have.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+      - name: Install the pinned toolchain
+        uses: jdx/mise-action@v2
+      - name: Install dev tools
+        run: npm install --no-audit --no-fund
+      # The deploy's only gate is `npm run check`, the same command code-checks.yml runs, and its
+      # last steps build _site/. A commit that fails a check never reaches the deploy.
+      - name: Every check, ending with the build
+        run: npm run check
+      - name: Is Pages on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" >/dev/null 2>&1; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Pages is not on yet"
+              echo ""
+              echo "Open Settings, then Pages, and set Source to **GitHub Actions**. Then run this"
+              echo "workflow again from the Actions tab and the board publishes."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Switch Pages on::Settings, Pages, Source: GitHub Actions."
+          fi
+      - name: Configure GitHub Pages
+        if: steps.pages.outputs.on == 'true'
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        if: steps.pages.outputs.on == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        if: steps.pages.outputs.on == 'true'
+        uses: actions/deploy-pages@v4

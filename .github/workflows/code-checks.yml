@@ -1,0 +1,33 @@
+name: Code checks
+
+# The same list `npm run check` runs, in the same order, on every push and every pull request. An
+# entry arrives as a pull request, so this is what reviews it: a data file that does not pass the
+# rules fails here, and so does a link that does not resolve.
+#
+# The toolchain comes from mise.toml, so a laptop and this job run the same node, yamllint and
+# actionlint. The npm tools are pinned in package.json.
+#
+# Links: only local paths are checked, in the built pages. Nothing here contacts another host,
+# because a push must not depend on somebody else's server being up.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Every check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+      - name: Install the pinned toolchain
+        uses: jdx/mise-action@v2
+      - name: Install dev tools
+        run: npm install --no-audit --no-fund
+      - name: Lint, format, entries, build, links, coverage
+        run: npm run check

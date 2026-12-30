@@ -1,0 +1,13 @@
+# The toolchain, pinned once, for the local box and CI.
+#
+# Node is pinned by major, and `mise.lock` records the exact build installed. The two YAML
+# checks are pinned exactly here because they are not npm packages, and a linter that changes
+# its mind between versions turns a green commit red without the code changing. Everything else
+# the checks run comes from package.json at the versions package-lock.json records.
+[env]
+_.path = ["{{config_root}}/node_modules/.bin"]
+
+[tools]
+node = "22"
+"pipx:yamllint" = "1.38.0"
+"aqua:rhysd/actionlint" = "1.7.12"
