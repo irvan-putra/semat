@@ -462,13 +462,24 @@ function fakeDocument(options) {
   };
 }
 
-function loadInBrowser(file, doc) {
+function loadInBrowser(file, doc, fetcher) {
   const full = require.resolve(file);
   delete require.cache[full];
+  const realFetch = global.fetch;
+  // A page script that starts itself on load reads its counters straight away, so the fetch it
+  // gets here answers locally: a unit test that reached goatcounter.com would fail with the
+  // network rather than with the code.
+  global.fetch =
+    fetcher ||
+    (() => Promise.resolve({ json: () => Promise.resolve({ count: "0" }) }));
   if (doc) global.document = doc;
   else delete global.document;
-  require(full);
-  delete global.document;
+  try {
+    require(full);
+  } finally {
+    global.fetch = realFetch;
+    delete global.document;
+  }
 }
 
 test("the comment box adds utterances, and adds nothing when there is nothing to add it to", () => {
@@ -495,16 +506,38 @@ test("the page scripts load without a document, as a script with no page does", 
 
 test("the counter stays hidden until a site code is set", () => {
   const doc = fakeDocument({ line: true });
-  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc);
-  assert.equal(doc.line.hidden, true);
-  assert.equal(doc.appended.length, 0);
+  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), null);
+  assert.equal(global.sematCounts.config.code, "vanipy");
   assert.equal(global.sematCounts.mount(doc, { code: "" }, null), null);
   assert.equal(global.sematCounts.start(doc, global, { code: "" }), null);
+  assert.equal(doc.line.hidden, true);
+  assert.equal(doc.appended.length, 0);
+});
+
+test("the shipped config starts the counter as the page loads", async () => {
+  const doc = fakeDocument({ line: true });
+  const asked = [];
+  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc, (url) => {
+    asked.push(url);
+    return Promise.resolve({ json: () => Promise.resolve({ count: "4" }) });
+  });
+  assert.equal(
+    doc.appended[0].attrs["data-goatcounter"],
+    "https://vanipy.goatcounter.com/count",
+  );
+  assert.equal(global.goatcounter.path, "/e/an-entry/");
+  await new Promise((ready) => setImmediate(ready));
+  assert.deepEqual(asked, [
+    "https://vanipy.goatcounter.com/counter/e/an-entry.json",
+    "https://vanipy.goatcounter.com/counter/e/an-entry/click.json",
+  ]);
+  assert.equal(doc.opens.textContent, "4");
+  assert.equal(doc.line.hidden, false);
 });
 
 test("a configured counter counts the visit on the entry's own path", () => {
   const doc = fakeDocument({ line: true });
-  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc);
+  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), null);
   const config = { code: "irvan", script: "https://gc.zgo.at/count.js" };
   const script = global.sematCounts.start(doc, global, config);
   assert.equal(script.src, "https://gc.zgo.at/count.js");
@@ -522,7 +555,7 @@ test("a configured counter counts the visit on the entry's own path", () => {
 
 test("both numbers are read back and shown", async () => {
   const doc = fakeDocument({ line: true });
-  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc);
+  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), null);
   const asked = [];
   const doFetch = (url) => {
     asked.push(url);
@@ -554,7 +587,7 @@ test("both numbers are read back and shown", async () => {
 
 test("a counter that cannot be read leaves the numbers hidden", async () => {
   const doc = fakeDocument({ line: true });
-  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc);
+  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), null);
   const off = () => Promise.reject(new Error("off"));
   assert.equal(
     await global.sematCounts.mount(doc, { code: "irvan" }, off),

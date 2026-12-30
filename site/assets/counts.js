@@ -3,8 +3,10 @@
 // and shows them on the entry page, so the two are counted where a reader can see them and
 // nowhere else.
 //
-// One thing to set: the site code. "irvan" for https://irvan.goatcounter.com. While it is empty
-// nothing is counted and the numbers stay hidden, rather than rendering a zero nobody measured.
+// The site code is "vanipy", for https://vanipy.goatcounter.com. While it is empty nothing is
+// counted and the numbers stay hidden, rather than rendering a zero nobody measured, and that is
+// also what happens while the site's "Allow adding visitor counts on your website" setting is off:
+// the counter route answers 403, both reads fail, and the line stays hidden.
 //
 // The visit is counted on the entry's own path (/e/<slug>/), not on the address the board is
 // served from, so the same entry counts the same whether it is read at vanipy.com/semat/ or at
@@ -18,7 +20,7 @@
   "use strict";
 
   var CONFIG = {
-    code: "",
+    code: "vanipy",
     script: "https://gc.zgo.at/count.js",
   };
 

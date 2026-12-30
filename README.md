@@ -63,13 +63,13 @@ GoatCounter counts two things per entry: the visit to the entry's page, and the 
 Both numbers sit on the entry page and both are read back from GoatCounter's public counter route,
 so a reader sees what other people did without needing an account anywhere.
 
-Setup, once, by the owner:
+Setup, once:
 
-1. Create the site at goatcounter.com and note its code: the address is `https://<code>.goatcounter.com`.
-2. In that site's settings, switch on **Allow adding visitor counts on your website**. Without it
-   the counter route refuses every read, and the numbers stay hidden.
-3. Put the code in `site/assets/counts.js` (`CONFIG.code`). While it is empty nothing is counted
-   and nothing is shown, rather than a zero nobody measured.
+1. The site exists at `vanipy.goatcounter.com`, and its code is `vanipy`, set in `CONFIG.code` in
+   `site/assets/counts.js`. Done.
+2. **Allow adding visitor counts on your website**, in that site's settings, is the one step left,
+   and it is the owner's to switch. Until it is on, the counter route answers 403, both reads fail,
+   and the line stays hidden: nothing is shown rather than a zero nobody measured.
 
 What the numbers are not: GoatCounter caches counts for about four hours, so the figure on the page
 is the last update rather than a minute ago; and a click is sent as the browser leaves the page, so
