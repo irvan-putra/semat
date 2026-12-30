@@ -41,21 +41,34 @@ function repoFrom(root) {
 }
 
 /**
+ * The file the button creates, as a path from the repository root.
+ */
+function targetPath() {
+  return [ENTRIES_DIR.split(path.sep).join("/"), FILE_NAME].join("/");
+}
+
+/**
  * The link the board's button points at.
+ *
+ * The directory goes in the path and only the file name in `filename`, which is the form people
+ * use by hand. The nested form, `?filename=data/entries/new-entry.json`, works too, but GitHub
+ * does not split the directory out of the breadcrumb until the name is edited, and that is a
+ * worse first screen for someone who has never sent a pull request.
  * @param {string} root
  */
 function newFileUrl(root) {
-  const filename = [ENTRIES_DIR.split(path.sep).join("/"), FILE_NAME].join("/");
   return (
     "https://github.com/" +
     repoFrom(root) +
     "/new/" +
     BRANCH +
+    "/" +
+    ENTRIES_DIR.split(path.sep).join("/") +
     "?filename=" +
-    encodeURIComponent(filename) +
+    encodeURIComponent(FILE_NAME) +
     "&value=" +
     encodeURIComponent(templateFor(root))
   );
 }
 
-module.exports = { FILE_NAME, newFileUrl, repoFrom, templateFor };
+module.exports = { FILE_NAME, newFileUrl, repoFrom, targetPath, templateFor };

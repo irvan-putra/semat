@@ -454,12 +454,10 @@ test("the button's link is GitHub's new-file page for the entries directory", ()
   const url = addEntry.newFileUrl(ROOT);
   const parsed = new URL(url);
   assert.equal(parsed.host, "github.com");
-  assert.equal(parsed.pathname, "/irvan-putra/semat/new/main");
-  assert.equal(
-    parsed.searchParams.get("filename"),
-    "data/entries/new-entry.json",
-  );
+  assert.equal(parsed.pathname, "/irvan-putra/semat/new/main/data/entries");
+  assert.equal(parsed.searchParams.get("filename"), "new-entry.json");
   assert.equal(parsed.searchParams.get("value"), addEntry.templateFor(ROOT));
+  assert.equal(addEntry.targetPath(), "data/entries/new-entry.json");
 });
 
 test("the skeleton becomes a valid entry once its placeholders are replaced", () => {
