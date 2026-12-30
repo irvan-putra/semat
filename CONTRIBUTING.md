@@ -11,7 +11,7 @@ in `data/people/`, which an entry needs before it can name its uploader.
 
 A sales link, a referral link, or a link with no description is closed rather than merged.
 
-# Adding a contributor
+## Adding a contributor
 
 `CONTRIBUTORS` at the root is the list of people whose commits this repository carries, and the
 push guard in `ci/push.sh` and patuh's identity check both allow an address written there, and
