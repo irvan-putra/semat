@@ -32,6 +32,9 @@ const PERSON_KEYS = ["bio", "handle", "links", "name"];
 const PERSON_REQUIRED = ["bio", "name"];
 const CATEGORY_KEYS = ["description", "name", "slug"];
 
+const ENTRIES_DIR = path.join("data", "entries");
+const PEOPLE_DIR = path.join("data", "people");
+
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -53,8 +56,8 @@ function jsonFiles(dir) {
  * @param {string} root
  */
 function loadBoard(root) {
-  const peopleDir = path.join(root, "data", "people");
-  const entriesDir = path.join(root, "data", "entries");
+  const peopleDir = path.join(root, PEOPLE_DIR);
+  const entriesDir = path.join(root, ENTRIES_DIR);
   return {
     categories: readJson(path.join(root, "data", "categories.json")),
     people: jsonFiles(peopleDir).map((name) => ({
@@ -189,10 +192,9 @@ function checkPeople(people, problems) {
 /**
  * @param {any[]} entries
  * @param {string[]} categorySlugs
- * @param {string[]} handles
  * @param {string[]} problems
  */
-function checkEntries(entries, categorySlugs, handles, problems) {
+function checkEntries(entries, categorySlugs, problems) {
   const urls = [];
   for (const entry of entries) {
     const label = `data/entries/${entry.slug}.json`;
@@ -218,11 +220,6 @@ function checkEntries(entries, categorySlugs, handles, problems) {
         `${label}: "${entry.category}" is not a category in data/categories.json`,
       );
     }
-    if (!handles.includes(entry.uploader)) {
-      problems.push(
-        `${label}: "${entry.uploader}" has no file in data/people/`,
-      );
-    }
     if (!isDate(entry.added))
       problems.push(`${label}: "added" is a date, as 2026-12-30`);
     if (entry.pinned !== undefined && typeof entry.pinned !== "boolean") {
@@ -244,7 +241,6 @@ function validate(board) {
   checkEntries(
     board.entries,
     board.categories.map((category) => category.slug),
-    board.people.map((person) => person.handle),
     problems,
   );
   return problems;
@@ -262,8 +258,33 @@ function byNewest(entries) {
   );
 }
 
+/**
+ * Everyone the board shows: the people who wrote a profile, and anyone an entry names who has
+ * not written one yet. An entry is one file, so a first entry does not need a second file to
+ * exist: the person appears under their handle until they write a profile.
+ * @param {{people: any[], entries: any[]}} board
+ */
+function peopleOf(board) {
+  const written = board.people.map((person) => ({ links: {}, ...person }));
+  const known = written.map((person) => person.handle);
+  const fromEntries = board.entries
+    .filter((entry) => !known.includes(entry.uploader))
+    .map((entry) => entry.uploader);
+  return [
+    ...written,
+    ...[...new Set(fromEntries)].sort().map((handle) => ({
+      bio: "",
+      handle,
+      links: {},
+      name: handle,
+    })),
+  ];
+}
+
 module.exports = {
   byNewest,
+  ENTRIES_DIR,
+  peopleOf,
   isDate,
   isHttpsUrl,
   loadBoard,

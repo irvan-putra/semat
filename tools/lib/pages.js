@@ -6,7 +6,7 @@
 // the built pages and fails a link that does not resolve, which is what keeps that honest.
 "use strict";
 
-const { byNewest } = require("./board");
+const { byNewest, peopleOf } = require("./board");
 
 const REPO = "https://github.com/irvan-putra/semat";
 const ESCAPES = {
@@ -87,7 +87,7 @@ function counters(board) {
   return `<ul class="counters">
 <li><strong>${board.entries.length}</strong> links</li>
 <li><strong>${board.categories.length}</strong> categories</li>
-<li><strong>${board.people.length}</strong> people</li>
+<li><strong>${peopleOf(board).length}</strong> people</li>
 </ul>`;
 }
 
@@ -101,7 +101,7 @@ function entryItem(entry, board, base) {
   const category = board.categories.find(
     (item) => item.slug === entry.category,
   );
-  const person = board.people.find((item) => item.handle === entry.uploader);
+  const person = peopleOf(board).find((item) => item.handle === entry.uploader);
   const pin = entry.pinned === true ? ' <span class="pin">pinned</span>' : "";
   return `<li class="entry">
 <h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a>${pin}</h3>
@@ -143,9 +143,21 @@ function counterLine(slug) {
 }
 
 /**
- * @param {{categories: any[], people: any[], entries: any[]}} board
+ * @param {string} url the new-file page, skeleton and file name already in it
  */
-function indexPage(board) {
+function addEntryBox(url) {
+  return `<section class="add" aria-labelledby="add-heading">
+<h2 id="add-heading">Add an entry</h2>
+<p class="note">Opens GitHub's new-file page with the entry started for you: change the fields, name the file after the link, and propose it. It arrives as a pull request, and nothing shows here until it has been reviewed.</p>
+<p><a class="button" href="${escapeHtml(url)}">Add an entry</a></p>
+</section>`;
+}
+
+/**
+ * @param {{categories: any[], people: any[], entries: any[]}} board
+ * @param {string} addEntryUrl
+ */
+function indexPage(board, addEntryUrl) {
   const pinned = board.entries.filter((entry) => entry.pinned === true);
   const pinnedSection =
     pinned.length === 0
@@ -170,6 +182,7 @@ ${entryList(byNewest(entries), board, "")}
     description:
       "A board for the links the Build Club Jakarta group shares, grouped by category and by who posted them.",
     body: `${counters(board)}
+${addEntryBox(addEntryUrl)}
 ${pinnedSection}
 ${sections.join("\n")}
 ${feedbackBox("the board")}`,
@@ -220,7 +233,7 @@ function personPage(board, person) {
     description: `The links ${person.name} posted to the board.`,
     body: `<p class="crumb"><a href="../../">the board</a></p>
 <h1>${escapeHtml(person.name)}</h1>
-<p class="note">${escapeHtml(person.bio)}</p>
+${person.bio === "" ? "" : `<p class="note">${escapeHtml(person.bio)}</p>`}
 ${linkList}
 <p class="count">${entries.length} link${entries.length === 1 ? "" : "s"} posted</p>
 ${entryList(entries, board, "../../")}`,
@@ -235,7 +248,7 @@ function entryPage(board, entry) {
   const category = board.categories.find(
     (item) => item.slug === entry.category,
   );
-  const person = board.people.find((item) => item.handle === entry.uploader);
+  const person = peopleOf(board).find((item) => item.handle === entry.uploader);
   return layout({
     base: "../../",
     title: `${entry.title}: semat`,
@@ -251,6 +264,7 @@ ${feedbackBox(entry.title)}`,
 }
 
 module.exports = {
+  addEntryBox,
   categoryPage,
   counters,
   entryPage,

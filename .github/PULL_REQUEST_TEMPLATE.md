@@ -1,0 +1,24 @@
+# What this adds
+
+One link, one file. Say in a line what it is if the title does not.
+
+## An entry
+
+- [ ] The file is in `data/entries/`, named after the link: lowercase letters, digits and dashes, as `some-link.json`. The editor proposes `new-entry.json`; rename it.
+- [ ] `url` is an https address that opens without an account.
+- [ ] `title` is a few words, and `description` is one or two sentences on what it is and why someone here would open it.
+- [ ] `category` is one of the categories in `data/categories.json`.
+- [ ] `uploader` is your GitHub handle, so the entry shows on your page.
+- [ ] `added` is today's date, as `2026-12-30`.
+
+The check on this pull request names the file and the field for anything that is wrong, so read its output rather than guessing.
+
+## What gets an entry closed
+
+- A shop, referral or affiliate link, or anything whose point is to sell something.
+- A link with no description, or one nobody can open without an account.
+- A duplicate: the same link is already on the board.
+
+## A profile, if you want one
+
+Your handle is enough for the entry to work. `data/people/<handle>.json` adds your name, a sentence about you, and links to your own pages; it is worth adding once you have posted more than one thing.

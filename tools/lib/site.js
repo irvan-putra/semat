@@ -4,21 +4,23 @@
 const fs = require("fs");
 const path = require("path");
 
-const { loadBoard, validate } = require("./board");
+const { loadBoard, peopleOf, validate } = require("./board");
+const { newFileUrl } = require("./add-entry");
 const pages = require("./pages");
 
 /**
  * Every page the board has, with the path it is written to.
  * @param {{categories: any[], people: any[], entries: any[]}} board
+ * @param {string} addEntryUrl
  */
-function pageFiles(board) {
+function pageFiles(board, addEntryUrl) {
   return [
-    { file: "index.html", html: pages.indexPage(board) },
+    { file: "index.html", html: pages.indexPage(board, addEntryUrl) },
     ...board.categories.map((category) => ({
       file: `c/${category.slug}/index.html`,
       html: pages.categoryPage(board, category),
     })),
-    ...board.people.map((person) => ({
+    ...peopleOf(board).map((person) => ({
       file: `p/${person.handle}/index.html`,
       html: pages.personPage(board, person),
     })),
@@ -55,7 +57,7 @@ function buildSite(paths) {
     );
   }
   fs.rmSync(paths.outDir, { recursive: true, force: true });
-  const files = pageFiles(board);
+  const files = pageFiles(board, newFileUrl(paths.root));
   for (const page of files) {
     const target = path.join(paths.outDir, page.file);
     fs.mkdirSync(path.dirname(target), { recursive: true });

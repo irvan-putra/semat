@@ -1,8 +1,15 @@
 # Adding a link, and adding a person
 
 An entry is a pull request that adds one file, and the review of that pull request is the
-approval: nothing lands on the board without a person reading it. The same goes for a new person
-in `data/people/`, which an entry needs before it can name its uploader.
+approval: nothing lands on the board without a person reading it.
+
+The easiest way is the **Add an entry** button on the board. It opens GitHub's new-file page in
+`data/entries/` with the entry skeleton already in the box, from `data/entry-template.json`. Change
+the fields, rename the file after the link, and press **Propose new file**: that makes a branch and
+a pull request, and nothing lands on `main` without review.
+
+A profile in `data/people/` is optional. An entry that names a handle with no profile still builds:
+the person appears on the board under their handle until they write one.
 
 1. Add `data/entries/<slug>.json` in the shape the README shows. The slug is the file name.
 2. If the poster is new, add `data/people/<handle>.json` with their name and a sentence about them.

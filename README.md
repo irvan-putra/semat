@@ -17,8 +17,10 @@ An entry is a pull request that adds one file to `data/entries/`. The review is 
 what lands has been read by a person, and a sales link or a post with nothing behind it gets
 closed instead of merged.
 
-1. Copy the shape of an entry and save it as `data/entries/<slug>.json`, where the slug is the
-   file name in lowercase letters, digits and dashes.
+1. Press **Add an entry** on the board, or open `data/entries/<slug>.json` yourself. The button
+   opens GitHub's new-file page with `data/entry-template.json` already in the box, so the shape is
+   there and the only work is the fields. The slug is the file name in lowercase letters, digits
+   and dashes.
 2. Fill in the link, a title, one or two sentences on what it is, the category, your handle, and
    the date. `pinned` is only for the entry that matters most this week.
 3. Open the pull request. `npm run check` runs on it: the entry has to pass the rules in
@@ -35,8 +37,9 @@ closed instead of merged.
 }
 ```
 
-A person who posts for the first time also gets a file in `data/people/`, with their name and a
-sentence about them; the board shows every entry on that person's page.
+A person needs no file of their own to post: an entry that names a handle with no profile appears
+under that handle. `data/people/` adds a real name, a sentence and links, and the board shows every
+entry on that person's page.
 
 ## How the board is built
 
@@ -47,6 +50,8 @@ dependency; the pages are plain HTML, one stylesheet, and two scripts.
 - `data/entries/` one JSON file per entry, the file name is the entry's slug.
 - `data/people/` one JSON file per person, the file name is their handle.
 - `data/categories.json` the categories, in the order the board shows them.
+- `data/entry-template.json` the skeleton the **Add an entry** button puts in GitHub's editor, and
+  the file the tests check stays valid once its placeholders are replaced.
 
 ## Comments
 

@@ -24,5 +24,9 @@
     "prettier": "3.10.2",
     "stylelint": "18.2.0",
     "stylelint-config-recommended": "19.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/irvan-putra/semat.git"
   }
 }

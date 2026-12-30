@@ -8,6 +8,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 
 const ROOT = path.join(__dirname, "..");
+const addEntry = require("./lib/add-entry");
 const board = require("./lib/board");
 const checks = require("./lib/checks");
 const pages = require("./lib/pages");
@@ -64,6 +65,14 @@ function boardDir(overrides) {
     const { slug, ...rest } = item;
     writeJson(path.join(root, "data", "entries", `${slug}.json`), rest);
   }
+  writeJson(path.join(root, "package.json"), {
+    repository: { url: "https://github.com/irvan-putra/semat.git" },
+  });
+  fs.mkdirSync(path.join(root, "data"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "data", "entry-template.json"),
+    JSON.stringify({ url: "https://PASTE-THE-LINK-HERE", title: "A title" }),
+  );
   fs.mkdirSync(path.join(root, "site", "assets"), { recursive: true });
   for (const name of ["site.css", "feedback.js", "counts.js"]) {
     fs.writeFileSync(
@@ -166,7 +175,6 @@ test("a bad entry is reported field by field", () => {
     "data/entries/Not A Slug.json: the description is 1 to 400 characters",
     'data/entries/Not A Slug.json: "url" is not an https address',
     'data/entries/Not A Slug.json: "nope" is not a category in data/categories.json',
-    'data/entries/Not A Slug.json: "nobody" has no file in data/people/',
     'data/entries/Not A Slug.json: "added" is a date, as 2026-12-30',
     'data/entries/Not A Slug.json: "pinned" is true or false',
   ]);
@@ -280,6 +288,7 @@ test("the board page shows the pinned entry, every category, and the counters", 
         },
       ],
     }),
+    "https://github.com/irvan-putra/semat/new/main?filename=x",
   );
   assert.match(html, /Pinned/);
   assert.match(html, /class="pin"/);
@@ -288,7 +297,7 @@ test("the board page shows the pinned entry, every category, and the counters", 
 });
 
 test("a board with nothing pinned says nothing about pinning, and an empty category says so", () => {
-  const html = pages.indexPage(boardOf());
+  const html = pages.indexPage(boardOf(), "https://example.org/new");
   assert.doesNotMatch(html, /Pinned/);
   assert.match(html, /Nothing here yet\./);
 });
@@ -418,6 +427,83 @@ test("the built site's own links all resolve", () => {
   const result = checks.checkSiteLinks(outDir);
   assert.deepEqual(result.problems, []);
   assert.ok(result.checked > 0);
+});
+
+test("an entry naming someone with no profile still has a page, under their handle", () => {
+  const data = boardOf({
+    people: [],
+    entries: [{ slug: "an-entry", ...entry() }],
+  });
+  assert.deepEqual(board.validate(data), []);
+  assert.deepEqual(
+    board.peopleOf(data).map((item) => item.handle),
+    ["eka"],
+  );
+  const html = pages.personPage(data, board.peopleOf(data)[0]);
+  assert.match(html, /<h1>eka<\/h1>/);
+  assert.doesNotMatch(html, /class="note"/);
+});
+
+test("the board page carries the button that starts an entry", () => {
+  const html = pages.indexPage(boardOf(), "https://example.org/new?x=1");
+  assert.match(html, /Add an entry/);
+  assert.match(html, /href="https:\/\/example.org\/new\?x=1"/);
+});
+
+test("the button's link is GitHub's new-file page for the entries directory", () => {
+  const url = addEntry.newFileUrl(ROOT);
+  const parsed = new URL(url);
+  assert.equal(parsed.host, "github.com");
+  assert.equal(parsed.pathname, "/irvan-putra/semat/new/main");
+  assert.equal(
+    parsed.searchParams.get("filename"),
+    "data/entries/new-entry.json",
+  );
+  assert.equal(parsed.searchParams.get("value"), addEntry.templateFor(ROOT));
+});
+
+test("the skeleton becomes a valid entry once its placeholders are replaced", () => {
+  const skeleton = JSON.parse(addEntry.templateFor(ROOT));
+  const filled = {
+    ...skeleton,
+    url: "https://example.org/something",
+    title: "Something worth a look",
+    description: "What it is, and why someone here would open it.",
+    uploader: "someone-new",
+    added: "2026-12-31",
+  };
+  const problems = board.validate(
+    boardOf({
+      entries: [{ slug: addEntry.FILE_NAME.replace(/\.json$/, ""), ...filled }],
+      people: [],
+    }),
+  );
+  assert.deepEqual(problems, []);
+});
+
+test("the skeleton says what to change in every field, and the file name is one the build takes", () => {
+  const skeleton = JSON.parse(addEntry.templateFor(ROOT));
+  assert.match(skeleton.url, /PASTE-THE-LINK-HERE/);
+  assert.match(skeleton.uploader, /your-github-handle/);
+  assert.match(skeleton.added, /YYYY-MM-DD/);
+  assert.equal(addEntry.FILE_NAME, "new-entry.json");
+  const slug = addEntry.FILE_NAME.replace(/\.json$/, "");
+  assert.deepEqual(
+    board.validate(
+      boardOf({
+        entries: [
+          {
+            slug,
+            ...skeleton,
+            url: "https://example.org/a",
+            uploader: "eka",
+            added: "2026-12-31",
+          },
+        ],
+      }),
+    ),
+    [],
+  );
 });
 
 // The two page scripts run in a browser, so the tests give them a document and read what they
