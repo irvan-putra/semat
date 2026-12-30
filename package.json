@@ -1,0 +1,28 @@
+{
+  "name": "semat-checks",
+  "private": true,
+  "description": "Dev tools for the checks only. The board is plain HTML, CSS and one script, and it has no runtime dependencies.",
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --check .",
+    "markdown": "markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#_site\"",
+    "css": "stylelint \"site/assets/*.css\"",
+    "yaml": "yamllint . && actionlint .github/workflows/*.yml",
+    "entries": "node tools/check_entries.js",
+    "build": "node tools/build_site.js",
+    "html": "html-validate \"_site/**/*.html\"",
+    "links": "node tools/check_links.js",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include='tools/**/*.js' --test-coverage-include='site/assets/*.js' --test-coverage-exclude='tools/unit_tests.js' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tools/unit_tests.js",
+    "check": "npm run lint && npm run format && npm run markdown && npm run css && npm run yaml && npm run entries && npm run build && npm run html && npm run links && npm run coverage"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "eslint": "9.39.1",
+    "globals": "15.15.0",
+    "html-validate": "11.27.0",
+    "markdownlint-cli2": "0.24.2",
+    "prettier": "3.10.2",
+    "stylelint": "18.2.0",
+    "stylelint-config-recommended": "19.1.0"
+  }
+}

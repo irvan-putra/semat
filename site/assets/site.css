@@ -1,0 +1,182 @@
+/* One stylesheet for every page. The board is read on a phone in a chat app, so it is built
+   phone first: one column, no sideways scrolling, and the text people came for at the top. */
+:root {
+  --ink: #14181f;
+  --quiet: #5b6472;
+  --line: #dfe3e9;
+  --paper: #fbfbfc;
+  --accent: #0b6b4f;
+  --pin: #a8500a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+.bar {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+
+footer.bar {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+footer.bar p {
+  margin: 0 0 0.5rem;
+}
+
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.tagline {
+  margin: 0.125rem 0 0;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+main {
+  padding: 1rem;
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+
+h2 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--quiet);
+}
+
+h2 a {
+  color: inherit;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+a {
+  color: var(--accent);
+}
+
+.counters {
+  display: flex;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.counters strong {
+  color: var(--ink);
+}
+
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.description {
+  margin: 0.25rem 0 0.375rem;
+}
+
+.meta,
+.note,
+.crumb,
+.count,
+.elsewhere,
+.counter,
+.empty {
+  margin: 0.25rem 0;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.pin {
+  color: var(--pin);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.button {
+  display: inline-block;
+  margin: 0.75rem 0;
+  padding: 0.6rem 1rem;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.feedback {
+  margin-top: 2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e8ebf0;
+    --quiet: #9aa4b2;
+    --line: #2b313a;
+    --paper: #12161c;
+    --accent: #63c9a6;
+    --pin: #e8a468;
+  }
+
+  body,
+  .bar,
+  .counters {
+    background: var(--paper);
+  }
+
+  .bar,
+  .counters {
+    background: #171c24;
+  }
+}
