@@ -669,6 +669,29 @@ test("both numbers are read back and shown", async () => {
   );
 });
 
+test("a route that answers 404 with a valid body is a zero, not a failed read", async () => {
+  // GoatCounter answers 404 with {"count":"0"} for a path nobody has hit yet. A new entry's page
+  // must show 0 opens and 0 clicks: the first reader is exactly who the numbers are for, and a
+  // check on the status code would hide the line until somebody had already clicked.
+  const doc = fakeDocument({ line: true });
+  loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), doc);
+  const zero = () =>
+    Promise.resolve({
+      status: 404,
+      json: () => Promise.resolve({ count_unique: "0", count: "0" }),
+    });
+  assert.deepEqual(
+    await global.sematCounts.mount(doc, { code: "vanipy" }, zero),
+    {
+      clicks: 0,
+      opens: 0,
+    },
+  );
+  assert.equal(doc.opens.textContent, "0");
+  assert.equal(doc.clicks.textContent, "0");
+  assert.equal(doc.line.hidden, false);
+});
+
 test("a counter that cannot be read leaves the numbers hidden", async () => {
   const doc = fakeDocument({ line: true });
   loadInBrowser(path.join(ROOT, "site", "assets", "counts.js"), null);
