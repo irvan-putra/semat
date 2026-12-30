@@ -111,6 +111,11 @@ like, and what is still open to decide.
 - [#3 Turn a pasted chat message into an entry file](https://github.com/irvan-putra/semat/issues/3)
 - [#4 Publish the whole board as one JSON file](https://github.com/irvan-putra/semat/issues/4)
 - [#5 Narrow the board by typing in it](https://github.com/irvan-putra/semat/issues/5)
+- [#6 CONTRIBUTING.md carries two top-level headings, so the deploy cannot build](https://github.com/irvan-putra/semat/issues/6)
+- [#7 The accent colour is declared after the heading rule it overrides](https://github.com/irvan-putra/semat/issues/7)
+- [#8 yamllint reads the dependencies npm install puts at the root](https://github.com/irvan-putra/semat/issues/8)
+- [#9 The repository has no package-lock.json, so npm resolves the tree on every run](https://github.com/irvan-putra/semat/issues/9)
+- [#10 The README says the board goes live after a click that does not exist](https://github.com/irvan-putra/semat/issues/10)
 
 ## AI
 
