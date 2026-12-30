@@ -1,0 +1,22 @@
+[
+  {
+    "slug": "tools",
+    "name": "Tools",
+    "description": "Apps, libraries and services worth trying."
+  },
+  {
+    "slug": "reading",
+    "name": "Reading",
+    "description": "Articles, papers and write-ups that earned their length."
+  },
+  {
+    "slug": "events",
+    "name": "Events",
+    "description": "Meetups, talks, and calls for speakers."
+  },
+  {
+    "slug": "community",
+    "name": "Community",
+    "description": "Groups and pages people here run or follow."
+  }
+]

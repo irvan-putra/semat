@@ -1,7 +1,103 @@
 # semat
 
-Semat is a web board for a group's shared links, built because a busy chat scrolls its best finds away. Anyone in the group posts a link with a short description, a GitHub repository or something already live, and semat keeps it pinned with a counter of how many people opened it and a place for feedback underneath. Nothing appears on the board until someone approves it, so shop links and spam never land, and the entries can be read grouped by category or by who posted them. The chat stays the conversation; semat is the record that does not get buried.
+Semat is a web board for a group's shared links, built because a busy chat scrolls its best finds
+away. Anyone in the group posts a link with a short description, a GitHub repository or something
+already live, and semat keeps it in one place with a place for feedback underneath. Nothing
+appears on the board until someone approves it, so shop links and spam never land, and the entries
+can be read grouped by category or by who posted them. The chat stays the conversation; semat is
+the record that does not get buried.
+
+The board: <https://vanipy.com/semat/> once Pages is switched on (Settings, Pages, Source: GitHub
+Actions, a one-time click only the owner can make).
+
+## Post a link
+
+An entry is a pull request that adds one file to `data/entries/`. The review is the approval, so
+what lands has been read by a person, and a sales link or a post with nothing behind it gets
+closed instead of merged.
+
+1. Copy the shape of an entry and save it as `data/entries/<slug>.json`, where the slug is the
+   file name in lowercase letters, digits and dashes.
+2. Fill in the link, a title, one or two sentences on what it is, the category, your handle, and
+   the date. `pinned` is only for the entry that matters most this week.
+3. Open the pull request. `npm run check` runs on it: the entry has to pass the rules in
+   `tools/lib/board.js` before the board will build.
+
+```json
+{
+  "url": "https://example.org/something",
+  "title": "Something worth a look",
+  "description": "What it is, and why someone here would open it.",
+  "category": "tools",
+  "uploader": "eka",
+  "added": "2026-12-30"
+}
+```
+
+A person who posts for the first time also gets a file in `data/people/`, with their name and a
+sentence about them; the board shows every entry on that person's page.
+
+## How the board is built
+
+`data/` is the whole board, and `tools/build_site.js` turns it into `_site/`: one page for the
+board, one per category, one per person, and one per entry. There is no framework and no runtime
+dependency; the pages are plain HTML, one stylesheet, and two scripts.
+
+- `data/entries/` one JSON file per entry, the file name is the entry's slug.
+- `data/people/` one JSON file per person, the file name is their handle.
+- `data/categories.json` the categories, in the order the board shows them.
+
+## Comments
+
+Each entry page has a comment box, and the comments are [utterances](https://utteranc.es): the
+script comes from utteranc.es and its own OAuth service turns a signed-in commenter into an issue
+in this repository, labelled `feedback`. A commenter needs a GitHub account; there is no anonymous
+comment box.
+
+The whole comment piece is `site/assets/feedback.js`. Swapping it for giscus, or turning comments
+off, is a change to that one file.
+
+## The counter
+
+Eka asked for a counter beside each link. It is not on yet: a static page cannot count an open, so
+the number has to come from a service, and choosing one is [#1](https://github.com/irvan-putra/semat/issues/1).
+`site/assets/counts.js` is the seam, and with nothing configured the counter stays hidden rather
+than showing a number nobody measured.
+
+## Checks
+
+`npm run check` runs all of them, in this order, and CI runs the same list:
+
+| Check      | What it holds                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint`     | ESLint over the build scripts and the page scripts                                                                                           |
+| `format`   | Prettier, no exceptions                                                                                                                      |
+| `markdown` | markdownlint over every Markdown file (no line-length limit)                                                                                 |
+| `css`      | stylelint over the stylesheet                                                                                                                |
+| `yaml`     | yamllint and actionlint over the workflows                                                                                                   |
+| `entries`  | every data file: fields, https links, a real date, a known category and person, no link twice                                                |
+| `build`    | the site is built from the data, and a board with a problem is not built at all                                                              |
+| `html`     | html-validate over the built pages                                                                                                           |
+| `links`    | every local link in the built pages resolves; a run that checked nothing fails. External links are never fetched, on a push or anywhere else |
+| `coverage` | the build, the checks and the two page scripts at 100% of lines, branches and functions                                                      |
+
+Nothing here installs a hook that changes what a commit is: the identity guard is `ci/push.sh`,
+which refuses to publish a commit that carries an address neither `MAINTAINERS` nor `CONTRIBUTORS`
+names.
 
 ## Roadmap
 
-Placeholder: the build shape and its first milestones land here.
+One line per open item, each pointing at the issue that carries it: what it says, what done looks
+like, and what is still open to decide.
+
+- [#1 Count opens per link, so the counter on an entry means something](https://github.com/irvan-putra/semat/issues/1)
+- [#2 Report an entry's link when it stops working, weekly and never on a push](https://github.com/irvan-putra/semat/issues/2)
+- [#3 Turn a pasted chat message into an entry file](https://github.com/irvan-putra/semat/issues/3)
+- [#4 Publish the whole board as one JSON file](https://github.com/irvan-putra/semat/issues/4)
+- [#5 Narrow the board by typing in it](https://github.com/irvan-putra/semat/issues/5)
+
+## AI
+
+This repository is built with AI assistance at Irvan's direction, and not everything in it has
+been reviewed by him. [AI-DECLARATION.md](AI-DECLARATION.md) says what that means. The rules a
+commit and an issue here follow are in [CONTRIBUTING.md](CONTRIBUTING.md).
