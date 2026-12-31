@@ -14,7 +14,9 @@ on:
     branches: [main]
 
 permissions:
+  # contents to push the repair, actions to start the deploy that publishes it.
   contents: write
+  actions: write
 
 concurrency:
   group: repair-entries
@@ -37,10 +39,12 @@ jobs:
       - name: Repair what collided, and fill what the page says
         run: node tools/repair_entries.js --before "${{ github.event.before }}" --write
       - name: Commit the repair
+        id: commit
         run: |
           set -eu
           if [ -z "$(git status --porcelain)" ]; then
             echo "nothing to repair"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -48,3 +52,12 @@ jobs:
           git add -A data/entries
           git commit -m "chore: repair the entries that collided, and fill what the page says (#12)"
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      # A push made with the workflow's own token does not start another workflow, so the deploy
+      # that would publish the repaired entries has to be asked for. Without this the images would
+      # sit in the repository and never reach the cards until somebody else pushed.
+      - name: Deploy what the repair changed
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref main
