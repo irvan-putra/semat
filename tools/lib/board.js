@@ -34,9 +34,13 @@ const ENTRY_REQUIRED = [
 const PERSON_KEYS = ["bio", "handle", "links", "name"];
 const PERSON_REQUIRED = ["bio", "name"];
 const CATEGORY_KEYS = ["description", "name", "slug"];
+const MERGE_KEYS = ["a", "b", "by", "date", "id", "status"];
+const MERGE_REQUIRED = ["a", "b", "by", "date", "id"];
+const MERGE_STATES = ["active", "archived"];
 
 const ENTRIES_DIR = path.join("data", "entries");
 const PEOPLE_DIR = path.join("data", "people");
+const MERGES_FILE = path.join("data", "merges.json");
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -55,6 +59,17 @@ function jsonFiles(dir) {
 }
 
 /**
+ * The merges, as one list. A board that has never merged anything has no file, and that is not a
+ * problem: the file is where a merge is recorded, not a thing every checkout has to carry.
+ * @param {string} root
+ */
+function readMerges(root) {
+  const file = path.join(root, MERGES_FILE);
+  if (!fs.existsSync(file)) return [];
+  return readJson(file);
+}
+
+/**
  * Every file of the board, with the slug or handle taken from its name.
  * @param {string} root
  */
@@ -63,6 +78,7 @@ function loadBoard(root) {
   const entriesDir = path.join(root, ENTRIES_DIR);
   return {
     categories: readJson(path.join(root, "data", "categories.json")),
+    merges: readMerges(root),
     people: jsonFiles(peopleDir).map((name) => ({
       handle: path.basename(name, ".json"),
       ...readJson(path.join(peopleDir, name)),
@@ -193,6 +209,55 @@ function checkPeople(people, problems) {
 }
 
 /**
+ * A merge names two entries that exist, once, and says who recorded it and when. What it does not
+ * name is a head or a name: the group is worked out from the records at build time, so a record
+ * that is archived later leaves nothing stale behind.
+ * @param {any[]} merges
+ * @param {string[]} entrySlugs
+ * @param {string[]} problems
+ */
+function checkMerges(merges, entrySlugs, problems) {
+  if (!Array.isArray(merges)) {
+    problems.push(`${MERGES_FILE}: the whole file is one list, as []`);
+    return;
+  }
+  const seenIds = [];
+  const seenPairs = [];
+  for (const merge of merges) {
+    const label = `${MERGES_FILE}: ${merge.id}`;
+    checkKeys(merge, MERGE_KEYS, label, problems);
+    checkRequired(merge, MERGE_REQUIRED, label, problems);
+    if (!SLUG.test(String(merge.id))) {
+      problems.push(`${label}: the id is lowercase letters, digits and dashes`);
+    }
+    if (seenIds.includes(merge.id))
+      problems.push(`${label}: this id is used twice`);
+    seenIds.push(merge.id);
+    for (const side of ["a", "b"]) {
+      if (!entrySlugs.includes(merge[side])) {
+        problems.push(
+          `${label}: "${side}" is not a file in ${ENTRIES_DIR}/, so there is nothing to merge`,
+        );
+      }
+    }
+    if (merge.a === merge.b) {
+      problems.push(`${label}: a merge names two different entries`);
+    }
+    const pair = [merge.a, merge.b].sort().join(" and ");
+    if (seenPairs.includes(pair)) {
+      problems.push(`${label}: this pair is named twice`);
+    }
+    seenPairs.push(pair);
+    if (!isDate(merge.date)) {
+      problems.push(`${label}: "date" is a date, as 2026-12-30`);
+    }
+    if (merge.status !== undefined && !MERGE_STATES.includes(merge.status)) {
+      problems.push(`${label}: "status" is active or archived`);
+    }
+  }
+}
+
+/**
  * @param {any[]} entries
  * @param {string[]} categorySlugs
  * @param {string[]} problems
@@ -243,11 +308,17 @@ function checkEntries(entries, categorySlugs, problems) {
  */
 function validate(board) {
   const problems = [];
+  const merges = board.merges === undefined ? [] : board.merges;
   checkCategories(board.categories, problems);
   checkPeople(board.people, problems);
   checkEntries(
     board.entries,
     board.categories.map((category) => category.slug),
+    problems,
+  );
+  checkMerges(
+    merges,
+    board.entries.map((entry) => entry.slug),
     problems,
   );
   return problems;
@@ -288,9 +359,54 @@ function peopleOf(board) {
   ];
 }
 
+/**
+ * Which entries are shown as one row, worked out from the active merge records.
+ *
+ * A merge is a record between two entries and nothing more: the entries themselves are never
+ * touched, so every entry keeps its own page and its own address whatever a merge says. Two
+ * records that share an entry join three entries into one row, and archiving one of them splits
+ * the row back without touching the other. That is what makes an unmerge exact: nothing was
+ * overwritten, so nothing has to be restored.
+ *
+ * The answer is one group per entry that has company. An entry in no group is not in the map,
+ * which is how a page tells a plain row from a row that stands for more than itself.
+ * @param {{a: string, b: string, status?: string}[]} merges
+ * @param {string[]} slugs every entry on the board
+ * @returns {Map<string, string[]>} each grouped entry, and the entries it is grouped with
+ */
+function mergeGroups(merges, slugs) {
+  const parent = new Map(slugs.map((slug) => [slug, slug]));
+  const rootOf = (slug) => {
+    let root = slug;
+    while (parent.get(root) !== root) root = parent.get(root);
+    return root;
+  };
+  for (const merge of merges) {
+    if (merge.status === "archived") continue;
+    if (!parent.has(merge.a) || !parent.has(merge.b)) continue;
+    const left = rootOf(merge.a);
+    const right = rootOf(merge.b);
+    if (left !== right) parent.set(left, right);
+  }
+  const members = new Map();
+  for (const slug of slugs) {
+    const root = rootOf(slug);
+    if (!members.has(root)) members.set(root, []);
+    members.get(root).push(slug);
+  }
+  const groups = new Map();
+  for (const group of members.values()) {
+    if (group.length < 2) continue;
+    for (const slug of group) groups.set(slug, group);
+  }
+  return groups;
+}
+
 module.exports = {
   byNewest,
   ENTRIES_DIR,
+  MERGES_FILE,
+  mergeGroups,
   peopleOf,
   isDate,
   isHttpsUrl,

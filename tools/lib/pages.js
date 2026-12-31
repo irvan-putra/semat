@@ -6,7 +6,7 @@
 // the built pages and fails a link that does not resolve, which is what keeps that honest.
 "use strict";
 
-const { byNewest, peopleOf } = require("./board");
+const { byNewest, mergeGroups, peopleOf } = require("./board");
 
 const REPO = "https://github.com/irvan-putra/semat";
 const ESCAPES = {
@@ -104,46 +104,74 @@ function counters(board, where) {
 }
 
 /**
- * One entry in a list: the link, what it is, and who to thank for it. The thumbnail and the icon
- * are the page's own, loaded from the page's own address and never copied into the repository; an
- * entry whose page gave neither is the plain card it was before.
+ * The merge records a board carries. A board with none is a board whose file is absent, and that
+ * is every board that has never merged anything.
+ * @param {{merges?: any[]}} board
+ */
+function mergesOf(board) {
+  return board.merges === undefined ? [] : board.merges;
+}
+
+/**
+ * One row in a list: the link, the one line that says what it is, and who to thank for it.
+ *
+ * The row is three short lines and no box: the title with the site it goes to, a clamped line of
+ * description, then the person, the date and the way into the entry's own page. A row that stands
+ * for a merged group says how many other links are in it and links to the page that lists them.
  * @param {any} entry
  * @param {{categories: any[], people: any[]}} board
  * @param {string} base
+ * @param {string[]} others the other entries this one is merged with
  */
-function entryItem(entry, board, base) {
-  const category = board.categories.find(
-    (item) => item.slug === entry.category,
-  );
+function entryItem(entry, board, base, others) {
   const person = peopleOf(board).find((item) => item.handle === entry.uploader);
   const pin = entry.pinned === true ? ' <span class="pin">pinned</span>' : "";
-  const thumb =
-    entry.image === undefined
-      ? ""
-      : `<img class="thumb" src="${escapeHtml(entry.image)}" alt="" loading="lazy" data-drop-if-broken>`;
   const icon =
     entry.favicon === undefined
       ? ""
       : `<img class="favicon" src="${escapeHtml(entry.favicon)}" alt="" width="16" height="16" data-drop-if-broken> `;
   const domain = new URL(entry.url).hostname.replace(/^www\./, "");
-  return `<li class="entry entry-card">
-${thumb}<div class="entry-text">
-<h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a>${pin}</h3>
+  const more =
+    others.length === 0
+      ? ""
+      : ` · <a href="${base}e/${entry.slug}/">+${others.length} more</a>`;
+  return `<li class="entry">
+<h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a> <span class="where">${icon}${escapeHtml(domain)}</span>${pin}</h3>
 <p class="description">${escapeHtml(entry.description)}</p>
-<p class="meta">${icon}<span class="domain">${escapeHtml(domain)}</span> · <a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <a href="${base}c/${category.slug}/">${escapeHtml(category.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}e/${entry.slug}/">feedback</a></p>
-</div>
+<p class="meta"><a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}e/${entry.slug}/">feedback</a>${more}</p>
 </li>`;
 }
 
 /**
- * @param {any[]} entries
- * @param {{categories: any[], people: any[]}} board
+ * The rows of one list: an entry on its own is one row, and entries merged together are one row
+ * for the newest of them that this list holds, with the rest counted and linked.
+ * @param {any[]} entries newest first
+ * @param {{categories: any[], people: any[], entries: any[], merges?: any[]}} board
  * @param {string} base
  */
 function entryList(entries, board, base) {
   if (entries.length === 0) return '<p class="empty">Nothing here yet.</p>';
+  const groups = mergeGroups(
+    mergesOf(board),
+    board.entries.map((entry) => entry.slug),
+  );
+  const shown = new Set();
+  const rows = [];
+  for (const entry of entries) {
+    const group = groups.get(entry.slug);
+    if (group === undefined) {
+      rows.push({ entry, others: [] });
+      continue;
+    }
+    if (shown.has(group)) continue;
+    shown.add(group);
+    rows.push({
+      entry,
+      others: group.filter((slug) => slug !== entry.slug),
+    });
+  }
   return `<ul class="entries">
-${entries.map((entry) => entryItem(entry, board, base)).join("\n")}
+${rows.map((row) => entryItem(row.entry, board, base, row.others)).join("\n")}
 </ul>`;
 }
 
@@ -171,11 +199,7 @@ function counterLine(slug) {
  * @param {string} url the new-file page, skeleton and file name already in it
  */
 function addEntryBox(url) {
-  return `<section class="add" aria-labelledby="add-heading">
-<h2 id="add-heading">Add an entry</h2>
-<p class="note">Opens GitHub's new-file page with the entry started for you, under a file name of its own so two people never land on the same one. Change the fields and propose it: it arrives as a pull request, and nothing shows here until it has been reviewed.</p>
-<p><a class="button" href="${escapeHtml(url)}" data-add-entry>Add an entry</a></p>
-</section>`;
+  return `<p class="add"><a class="button" href="${escapeHtml(url)}" data-add-entry>Add an entry</a></p>`;
 }
 
 /**
@@ -197,7 +221,6 @@ ${entryList(pinned, board, "")}
     );
     return `<section class="group" aria-labelledby="c-${category.slug}">
 <h2 id="c-${category.slug}"><a href="c/${category.slug}/">${escapeHtml(category.name)}</a></h2>
-<p class="note">${escapeHtml(category.description)}</p>
 ${entryList(byNewest(entries), board, "")}
 </section>`;
   });
@@ -206,8 +229,10 @@ ${entryList(byNewest(entries), board, "")}
     title: "semat: the group's links, kept",
     description:
       "A board for the links the Build Club Jakarta group shares, grouped by category and by who posted them.",
-    body: `${counters(board)}
+    body: `<div class="top">
+${counters(board)}
 ${addEntryBox(addEntryUrl)}
+</div>
 <div id="entries">
 ${pinnedSection}
 ${sections.join("\n")}
@@ -338,6 +363,26 @@ function entryPage(board, entry) {
     (item) => item.slug === entry.category,
   );
   const person = peopleOf(board).find((item) => item.handle === entry.uploader);
+  const groups = mergeGroups(
+    mergesOf(board),
+    board.entries.map((item) => item.slug),
+  );
+  const group = groups.get(entry.slug);
+  const others =
+    group === undefined ? [] : group.filter((slug) => slug !== entry.slug);
+  const also =
+    others.length === 0
+      ? ""
+      : `<p class="also">Merged with ${others
+          .map((slug) => {
+            const other = board.entries.find((item) => item.slug === slug);
+            return `<a href="../../e/${slug}/">${escapeHtml(other.title)}</a>`;
+          })
+          .join(" and ")}. Each keeps its own page.</p>`;
+  const thumb =
+    entry.image === undefined
+      ? ""
+      : `<p><img class="thumb wide" src="${escapeHtml(entry.image)}" alt="" loading="lazy" data-drop-if-broken></p>`;
   return layout({
     base: "../../",
     title: `${entry.title}: semat`,
@@ -346,6 +391,8 @@ function entryPage(board, entry) {
 <h1>${escapeHtml(entry.title)}</h1>
 <p class="description">${escapeHtml(entry.description)}</p>
 <p class="meta"><a href="../../p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
+${also}
+${thumb}
 ${counterLine(entry.slug)}
 <p class="open"><a class="button" href="${escapeHtml(entry.url)}" data-goatcounter-click="/e/${entry.slug}/click" rel="noopener noreferrer">Open the link</a></p>
 ${feedbackBox(entry.title)}`,
