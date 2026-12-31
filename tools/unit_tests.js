@@ -1100,6 +1100,7 @@ test("an entry page carries the link, the counter line and the comment box", () 
   assert.match(html, /Open the link/);
   assert.match(html, /data-count-key="e\/an-entry" hidden/);
   assert.match(html, /data-count="clicks"/);
+  assert.doesNotMatch(html, /four hours/);
   assert.match(html, /data-goatcounter-click="\/e\/an-entry\/click"/);
   assert.match(html, /data-feedback/);
 });

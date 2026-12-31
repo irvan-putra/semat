@@ -201,7 +201,7 @@ function feedbackBox(what) {
  * @param {string} slug
  */
 function counterLine(slug) {
-  return `<p class="counter" data-count-key="e/${slug}" hidden><span data-count="opens"></span> opens · <span data-count="clicks"></span> clicks · both counts update about every four hours</p>`;
+  return `<p class="counter" data-count-key="e/${slug}" hidden><span data-count="opens"></span> opens · <span data-count="clicks"></span> clicks</p>`;
 }
 
 /**

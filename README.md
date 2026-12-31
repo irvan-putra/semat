@@ -127,7 +127,8 @@ Setup, once:
 
 What the numbers are not: GoatCounter caches counts for about four hours, so the figure on the page
 is the last update rather than a minute ago; and a click is sent as the browser leaves the page, so
-one is occasionally lost. The page says both under the numbers too.
+one is occasionally lost. The page shows the two numbers and nothing about either, so this is the
+only place the caveat is written.
 
 The visit is counted on the entry's own path (`/e/<slug>/`) rather than on the address the board is
 served from, so an entry counts the same at vanipy.com/semat/ and at irvan-putra.github.io/semat/.
