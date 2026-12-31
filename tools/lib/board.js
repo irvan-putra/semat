@@ -88,24 +88,30 @@ function readJson(file) {
  * @param {string} file path from the root, as git wants it
  */
 function addedDate(root, file) {
-  const runs = [
-    ["log", "--diff-filter=A", "--follow", "--format=%as", "--", file],
-    ["log", "--follow", "--format=%as", "--", file],
-  ];
-  for (const args of runs) {
-    let said = "";
-    try {
-      said = execFileSync("git", ["-C", root, ...args], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-    } catch {
-      return undefined;
-    }
-    const dates = said.split("\n").filter((line) => line.trim() !== "");
-    if (dates.length > 0) return dates[dates.length - 1].trim();
+  let said = "";
+  try {
+    said = execFileSync(
+      "git",
+      [
+        "-C",
+        root,
+        "log",
+        "--diff-filter=A",
+        "--follow",
+        "--format=%as",
+        "--",
+        file,
+      ],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+  } catch {
+    return undefined;
   }
-  return undefined;
+  // The commit that added the file, and nothing else: in a short history the oldest commit is
+  // the boundary of the clone rather than the adding commit, so a date taken from it would be
+  // wrong instead of absent.
+  const dates = said.split("\n").filter((line) => line.trim() !== "");
+  return dates.length === 0 ? undefined : dates[dates.length - 1].trim();
 }
 
 /** @param {string} dir */
@@ -143,10 +149,11 @@ function loadBoard(root) {
     })),
     entries: jsonFiles(entriesDir).map((name) => {
       const file = readJson(path.join(entriesDir, name));
+      // The commit that added the file is the date. A file's own "added" is read only when the
+      // history cannot answer at all, which is a tree without it rather than the published board.
       const added =
-        file.added === undefined
-          ? addedDate(root, path.join(ENTRIES_DIR, name))
-          : file.added;
+        addedDate(root, path.join(ENTRIES_DIR, name)) ??
+        (file.added === undefined ? undefined : file.added);
       return {
         slug: path.basename(name, ".json"),
         ...file,
