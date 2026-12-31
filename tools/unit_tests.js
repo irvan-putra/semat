@@ -1280,6 +1280,36 @@ test("a merge across two categories is one row on the board, and a row on each c
   assert.match(reading, /\+1 more/);
 });
 
+test("every page carries the feedback box, with a subject that names the page", () => {
+  const data = boardOf();
+  const pagesWithSubjects = [
+    [
+      pages.indexPage(data, "https://example.org/new"),
+      "Comments on the board open",
+    ],
+    [pages.categoriesPage(data), "Comments on the categories list open"],
+    [pages.peoplePage(data), "Comments on the people list open"],
+    [
+      pages.categoryPage(data, data.categories[0]),
+      "Comments on the Tools list open",
+    ],
+    [
+      pages.personPage(data, data.people[0]),
+      "Comments on Eka&#39;s links open",
+    ],
+    [pages.entryPage(data, data.entries[0]), "Comments on An entry open"],
+  ];
+  for (const [html, subject] of pagesWithSubjects) {
+    assert.match(html, /data-feedback/);
+    assert.ok(html.includes(subject), `expected: ${subject}`);
+  }
+});
+
+test("the thread a comment opens is keyed by the page's own address, so two pages never share one", () => {
+  loadInBrowser(path.join(ROOT, "site", "assets", "feedback.js"), null);
+  assert.equal(global.sematFeedback.config.issueTerm, "pathname");
+});
+
 test("every page the board has is in the list", () => {
   const files = site.pageFiles(boardOf()).map((page) => page.file);
   assert.deepEqual(files, [
@@ -1381,7 +1411,7 @@ test("an entry naming someone with no profile still has a page, under their hand
   );
   const html = pages.personPage(data, board.peopleOf(data)[0]);
   assert.match(html, /<h1>eka<\/h1>/);
-  assert.doesNotMatch(html, /class="note"/);
+  assert.doesNotMatch(html, /<p class="note"><\/p>/);
 });
 
 test("the board page carries the button that starts an entry", () => {
