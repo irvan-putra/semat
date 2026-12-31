@@ -943,6 +943,27 @@ test("the categories page lists every category with what is filed under it", () 
   assert.match(html, /1 link</);
 });
 
+test("an index row wraps its description instead of cutting it, because there is no page to open", () => {
+  const data = boardOf({
+    categories: [
+      {
+        slug: "reading",
+        name: "Reading",
+        description:
+          "Articles, papers and write-ups that earned their length, and that someone here read twice.",
+      },
+    ],
+  });
+  const categories = pages.categoriesPage(data);
+  assert.match(categories, /<p class="description wrap">Articles, papers/);
+  const people = pages.peoplePage(
+    boardOf({
+      people: [{ handle: "eka", ...person({ bio: "x".repeat(180) }) }],
+    }),
+  );
+  assert.match(people, /<p class="description wrap">/);
+});
+
 test("a person with no profile still gets a row on the people page", () => {
   const html = pages.peoplePage(
     boardOf({ people: [], entries: [{ slug: "an-entry", ...entry() }] }),

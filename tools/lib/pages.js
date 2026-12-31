@@ -269,7 +269,7 @@ function categoriesPage(board, addEntryUrl) {
       ).length;
       return `<li class="entry">
 <h3><a href="${category.slug}/">${escapeHtml(category.name)}</a></h3>
-<p class="description">${escapeHtml(category.description)}</p>
+<p class="description wrap">${escapeHtml(category.description)}</p>
 <p class="meta">${count} link${count === 1 ? "" : "s"}</p>
 </li>`;
     })
@@ -303,7 +303,7 @@ function peoplePage(board, addEntryUrl) {
       ).length;
       return `<li class="entry">
 <h3><a href="${person.handle}/">${escapeHtml(person.name)}</a></h3>
-${person.bio === "" ? "" : `<p class="description">${escapeHtml(person.bio)}</p>`}
+${person.bio === "" ? "" : `<p class="description wrap">${escapeHtml(person.bio)}</p>`}
 <p class="meta">${count} link${count === 1 ? "" : "s"}</p>
 </li>`;
     })
