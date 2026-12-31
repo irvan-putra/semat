@@ -436,6 +436,25 @@ test("a page that gives nothing leaves the entry plain, and is not read again", 
   assert.equal(asked, 0);
 });
 
+test("without --write the fill says what it would take and leaves the entry alone", async () => {
+  const root = placeholderBoard();
+  const filled = await repair.fillFromPage({
+    root,
+    fetchPage: async () =>
+      '<title>From the page</title><meta property="og:image" content="https://example.org/i.png">',
+    write: false,
+    today: "2026-12-31",
+  });
+  assert.deepEqual(filled, [
+    { file: "a-link.json", why: "title, image taken from the page" },
+  ]);
+  const written = JSON.parse(
+    fs.readFileSync(path.join(root, "data", "entries", "a-link.json"), "utf8"),
+  );
+  assert.equal(written.title, "A few words on what it is");
+  assert.equal(written.fetched, undefined);
+});
+
 test("a page that cannot be read is tried again next time", async () => {
   const root = placeholderBoard();
   const page = await repair.fillFromPage({
