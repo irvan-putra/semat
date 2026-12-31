@@ -22,6 +22,10 @@ const {
 const { freeName, parsePage, slugify } = require("./repair");
 
 const SITE = "https://vanipy.com/semat";
+// The title GitHub's issue form leaves on an issue: the template's own placeholder, or nothing.
+// The form page fills the title from the link, so this is what a submission that did not come
+// through that page carries, and it is refused rather than renamed.
+const PLACEHOLDER_TITLE = /^\s*(\[link\])?\s*$/i;
 // The entry rules, from tools/lib/board.js: a title is 1 to 80 characters and a description 1 to
 // 400. A page whose title is longer than that is still the page's title, so it is cut rather than
 // refused.
@@ -54,6 +58,23 @@ function sections(body) {
   }
   keep();
   return found;
+}
+
+/**
+ * Whether a title is the form's placeholder rather than one a person or the form page gave.
+ * @param {string} title
+ */
+function isPlaceholderTitle(title) {
+  return PLACEHOLDER_TITLE.test(String(title));
+}
+
+/**
+ * The comment an issue with no title gets. Nothing is written and the issue stays open: a person
+ * can fix the title, and the link has to be in the issue for a submission to be picked up.
+ */
+function untitledComment() {
+  return `This issue arrived without a title, so nothing was written: submissions come from <${SITE}/add/>, and the link field still has to be filled for one to be picked up.
+`;
 }
 
 /**
@@ -238,6 +259,11 @@ The entry was written from this issue: the link and the category are the issue's
  * @param {{root: string, body: string, author: string, number: string, today: string, fetchPage: Function, write?: boolean}} options
  */
 async function run(options) {
+  // The title first, because it is the one thing the form page fills that the issue cannot tell
+  // us about: a placeholder means the issue did not come through the form.
+  if (options.title !== undefined && isPlaceholderTitle(options.title)) {
+    return { status: "untitled", comment: untitledComment() };
+  }
   const board = loadBoard(options.root);
   const categorySlugs = board.categories.map((category) => category.slug);
   const asked = submission(options.body, categorySlugs);
@@ -345,6 +371,7 @@ async function main(options) {
   const bodyFile = argument(options.argv, "--body-file");
   const author = argument(options.argv, "--author");
   const number = argument(options.argv, "--number");
+  const title = argument(options.argv, "--title");
   const dir = argument(options.argv, "--out");
   if (bodyFile === undefined || author === undefined || number === undefined) {
     throw new Error(
@@ -356,6 +383,7 @@ async function main(options) {
     body: fs.readFileSync(bodyFile, "utf8"),
     author,
     number,
+    title,
     today: options.today,
     fetchPage: options.fetchPage,
   });
@@ -375,6 +403,7 @@ module.exports = {
   duplicateComment,
   entryComment,
   invalidComment,
+  isPlaceholderTitle,
   main,
   nameFor,
   pictureLine,
@@ -383,5 +412,6 @@ module.exports = {
   run,
   sections,
   submission,
+  untitledComment,
   writeOutputs,
 };

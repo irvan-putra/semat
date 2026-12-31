@@ -9,8 +9,9 @@ assistant are on the site at <https://vanipy.com/semat/g/>, and the same rules a
 carry: what happens when you press the button, and what the repository asks of a change.
 
 **Add a link** on the board opens the form: one box for the link and four buttons for the
-category. Pressing submit sends you to GitHub's own new-issue screen with the link and the category
-already in it, and pressing submit there is the whole submission. `.github/workflows/submit.yml`
+category. Pressing submit sends you to GitHub's own new-issue screen with the link, the title and
+the category already in it, so there is nothing to type there, and pressing submit is the whole
+submission. `.github/workflows/submit.yml`
 reads the page once, writes the entry file and opens a pull request with your handle on it, so
 there is no file name to choose and no fields to fill in.
 

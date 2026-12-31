@@ -78,6 +78,7 @@ ${page.body}
 <script src="${page.base}assets/feedback.js" defer></script>
 <script src="${page.base}assets/counts.js" defer></script>
 <script src="${page.base}assets/add-entry.js" defer></script>
+<script src="${page.base}assets/submit.js" defer></script>
 <script src="${page.base}assets/images.js" defer></script>
 <script src="${page.base}assets/copy.js" defer></script>
 </body>
@@ -469,8 +470,9 @@ function addPage(board, addEntryUrl) {
       "One box for the link, one of four categories, and the board reads the rest from the page.",
     body: `<h1>Add a link</h1>
 <p class="description">Paste the link and pick one of the four. Nothing else: the board reads the page's own title, description, picture and icon, and writes the entry for you.</p>
-<form class="submit" method="get" action="${REPO}/issues/new">
+<form class="submit" method="get" action="${REPO}/issues/new" data-submit>
 <input type="hidden" name="template" value="submit.yml">
+<input type="hidden" name="title" value="">
 <p class="field"><label for="link">The link</label>
 <input id="link" name="url" type="url" required placeholder="https://" inputmode="url" autocomplete="url" spellcheck="false"></p>
 <fieldset>
@@ -479,7 +481,7 @@ ${choices}
 </fieldset>
 <button class="button" type="submit">Submit the link</button>
 </form>
-<p class="note">Submit opens GitHub's own new-issue screen with the link and the category already in it. Press "Submit new issue" there and you are done: a GitHub account is needed, and the pull request the board opens carries your handle.</p>
+<p class="note">Submit opens GitHub's own new-issue screen with the link, the title and the category already in it, so there is nothing to type there either. Press "Submit new issue" and you are done: a GitHub account is needed, and the pull request the board opens carries your handle.</p>
 <p class="hint">Rather write the file by hand? <a href="../g/#adding">The guide</a> has the fields, the four categories and the template.</p>
 ${feedbackBox("the form")}`,
   });
@@ -547,7 +549,7 @@ function guidePage(board, addEntryUrl) {
 <p>A category is a judgement rather than a fact. Pick one, and the pull request is where it gets agreed.</p>
 <h2 id="adding">Adding one</h2>
 <p><a class="button" href="../add/">Add a link</a></p>
-<p>Paste the link, pick one of the four categories and press submit. GitHub asks you to sign in, then takes the link and the category on its own new-issue screen, and the board does the rest: it reads the page's title, description, picture and icon, writes the entry and opens a pull request with your handle on it.</p>
+<p>Paste the link, pick one of the four categories and press submit. GitHub asks you to sign in, then takes the link, the title and the category on its own new-issue screen, so there is nothing to type there. The title is the link itself, and the board replaces it with the page's own title when it writes the entry, along with the description, the picture and the icon. Then it opens a pull request with your handle on it.</p>
 <p>Rather write the file by hand? Read <a href="${escapeHtml(`${REPO}/blob/main/CONTRIBUTING.md`)}">CONTRIBUTING.md</a> first: it says what a change here has to be, and it is the one document a pull request is held to. Then open the template in GitHub's editor; the button gives the file a name of its own, so two people never land on the same path.</p>
 <p><a class="button" href="${escapeHtml(addEntryUrl)}" data-add-entry>Open the template in GitHub</a></p>
 <p>What happens after that depends on your access, and GitHub decides it rather than this page. If you have write access to the repository, the editor saves the file straight to <code>main</code>: that is the owner's path, and it is a commit rather than a pull request. If you do not, GitHub forks the repository and opens a pull request for you, and the review and the checks happen there. Almost everyone takes the second path.</p>

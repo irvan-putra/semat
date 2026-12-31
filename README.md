@@ -13,7 +13,8 @@ carries, so no per-repository setting is involved.
 ## Adding a link
 
 Paste the link into one box at [vanipy.com/semat/add](https://vanipy.com/semat/add/) and pick one of
-the four categories. That is the whole submission: the board reads the page's own title,
+the four categories. That is the whole submission: the form fills the issue's title from the link,
+so there is nothing to type on GitHub's screen either, and the board reads the page's own title,
 description, picture and icon, writes the entry, and opens a pull request with your GitHub handle on
 it. The review of that pull request is the approval.
 

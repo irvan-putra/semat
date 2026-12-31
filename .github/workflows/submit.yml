@@ -1,9 +1,12 @@
 name: a submitted link becomes an entry
 
-# The form at vanipy.com/semat/add/ sends a person to GitHub's own new-issue screen with the link
-# and the category already in it. This is what turns that issue into the entry: one read of the
+# The form at vanipy.com/semat/add/ sends a person to GitHub's own new-issue screen with the link,
+# the title and the category already in it. This is what turns that issue into the entry: one read of the
 # page, at submission, and a pull request. Nothing here runs on a schedule, and the only request
 # that leaves GitHub is the one read of the page somebody just submitted.
+#
+# A submission whose title is still the form's "[link]" did not come through that page, so it is
+# answered and left open rather than written: the title is one of the three things the form fills.
 #
 # Not pull_request_target, and not a workflow writing to a contributor's branch: the issue is
 # opened by the person, the branch is pushed by this repository's own token, and there is no
@@ -46,6 +49,7 @@ jobs:
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
         run: |
           set -eu
           printf '%s\n' "$ISSUE_BODY" > "$RUNNER_TEMP/issue.md"
@@ -53,8 +57,14 @@ jobs:
             --body-file "$RUNNER_TEMP/issue.md" \
             --author "$ISSUE_AUTHOR" \
             --number "$ISSUE_NUMBER" \
+            --title "$ISSUE_TITLE" \
             --out "$RUNNER_TEMP"
           echo "status=$(jq -r .status "$RUNNER_TEMP/result.json")" >> "$GITHUB_OUTPUT"
+      - name: Say the issue has no title
+        if: steps.read.outputs.status == 'untitled'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh issue comment "${{ github.event.issue.number }}" --body-file "$RUNNER_TEMP/comment.md"
       - name: Say what is wrong with the submission
         if: steps.read.outputs.status == 'invalid'
         env:

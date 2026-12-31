@@ -87,6 +87,7 @@ function boardDir(overrides) {
     "add-entry.js",
     "images.js",
     "copy.js",
+    "submit.js",
   ]) {
     fs.writeFileSync(
       path.join(root, "site", "assets", name),
@@ -1663,7 +1664,7 @@ test("the build writes every page and copies the assets", () => {
   const root = boardDir();
   const outDir = path.join(root, "_site");
   const result = site.buildSite({ root, outDir });
-  assert.deepEqual(result, { assets: 6, pages: 9 });
+  assert.deepEqual(result, { assets: 7, pages: 9 });
   assert.ok(fs.existsSync(path.join(outDir, "e", "an-entry", "index.html")));
   assert.ok(fs.existsSync(path.join(outDir, "assets", "site.css")));
 });
@@ -2276,8 +2277,8 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runLinks(paths, out), 0);
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
-    "build: 9 pages and 6 assets in _site/",
-    "links: 111 local links in 9 pages, 0 problem(s)",
+    "build: 9 pages and 7 assets in _site/",
+    "links: 120 local links in 9 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 
@@ -2849,12 +2850,14 @@ test("the form is one box and four buttons, sent to GitHub's own new-issue scree
   const html = pages.addPage(boardOf(), "https://example.org/new?x=1");
   assert.match(
     html,
-    /<form class="submit" method="get" action="https:\/\/github\.com\/irvan-putra\/semat\/issues\/new">/,
+    /<form class="submit" method="get" action="https:\/\/github\.com\/irvan-putra\/semat\/issues\/new" data-submit>/,
   );
   assert.match(
     html,
     /<input type="hidden" name="template" value="submit\.yml">/,
   );
+  assert.match(html, /<input type="hidden" name="title" value="">/);
+  assert.match(html, /assets\/submit\.js/);
   assert.match(html, /<input id="link" name="url" type="url" required/);
   assert.match(html, /name="category" value="tools" checked/);
   assert.match(html, /name="category" value="reading" required/);
@@ -2911,4 +2914,112 @@ test("a title that is the entry's own link is the stand-in a page's title replac
     JSON.parse(fs.readFileSync(file, "utf8")).title,
     "From the page",
   );
+});
+
+test("a title that is the form's placeholder is refused, and the issue is told why", () => {
+  assert.equal(submit.isPlaceholderTitle("[link]"), true);
+  assert.equal(submit.isPlaceholderTitle("  [LINK] "), true);
+  assert.equal(submit.isPlaceholderTitle(""), true);
+  assert.equal(
+    submit.isPlaceholderTitle("[link] Cross-origin resource sharing"),
+    false,
+  );
+  assert.equal(submit.isPlaceholderTitle("https://example.org/a"), false);
+});
+
+test("an issue with no title writes nothing, and is left open for the person to fix", async () => {
+  const root = boardDir();
+  const result = await submit.run({
+    root,
+    title: "[link]",
+    body: issueBody("https://example.org/a-page", "tools"),
+    author: "eka",
+    number: "19",
+    today: "2026-12-31",
+    fetchPage: async () => "<title>From the page</title>",
+  });
+  assert.equal(result.status, "untitled");
+  assert.match(result.comment, /arrived without a title/);
+  assert.match(result.comment, /https:\/\/vanipy\.com\/semat\/add\//);
+  assert.match(result.comment, /the link field still has to be filled/);
+  assert.deepEqual(fs.readdirSync(path.join(root, "data", "entries")), [
+    "an-entry.json",
+  ]);
+});
+
+test("the command takes the issue's title, and a placeholder one is answered and written nowhere", async () => {
+  const root = boardDir();
+  const dir = tempDir();
+  const body = path.join(tempDir(), "issue.md");
+  fs.writeFileSync(body, issueBody("https://example.org/a-page", "tools"));
+  const said = [];
+  const code = await submit.main({
+    argv: [
+      "--body-file",
+      body,
+      "--author",
+      "eka",
+      "--number",
+      "19",
+      "--title",
+      "[link]",
+      "--out",
+      dir,
+    ],
+    root,
+    out: { log: (line) => said.push(line) },
+    fetchPage: async () => "<title>From the page</title>",
+    today: "2026-12-31",
+  });
+  assert.equal(code, 0);
+  assert.deepEqual(said, ["untitled: nothing written"]);
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(path.join(dir, "result.json"), "utf8")),
+    {
+      status: "untitled",
+    },
+  );
+  assert.match(
+    fs.readFileSync(path.join(dir, "comment.md"), "utf8"),
+    /without a title/,
+  );
+  assert.equal(fs.existsSync(path.join(dir, "pr-title.txt")), false);
+  assert.deepEqual(fs.readdirSync(path.join(root, "data", "entries")), [
+    "an-entry.json",
+  ]);
+});
+
+test("the form fills the issue's title from the link, on load, on every change and on submit", () => {
+  const listeners = {};
+  const link = {
+    value: "  https://example.org/a  ",
+    addEventListener: (name, fn) => {
+      listeners[`link:${name}`] = fn;
+    },
+  };
+  const title = { value: "" };
+  const form = {
+    querySelector: (selector) =>
+      selector === 'input[name="url"]' ? link : title,
+    addEventListener: (name, fn) => {
+      listeners[`form:${name}`] = fn;
+    },
+  };
+  const doc = {
+    querySelector: (selector) =>
+      selector === "form[data-submit]" ? form : null,
+  };
+  loadInBrowser(path.join(ROOT, "site", "assets", "submit.js"), doc);
+  assert.equal(title.value, "https://example.org/a");
+  link.value = "https://example.org/b";
+  listeners["link:input"]();
+  assert.equal(title.value, "https://example.org/b");
+  title.value = "";
+  listeners["form:submit"]();
+  assert.equal(title.value, "https://example.org/b");
+  assert.equal(global.sematSubmit.start({ querySelector: () => null }), null);
+  const half = {
+    querySelector: () => ({ querySelector: () => null }),
+  };
+  assert.equal(global.sematSubmit.start(half), null);
 });

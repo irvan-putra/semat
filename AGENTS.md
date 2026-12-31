@@ -25,9 +25,12 @@ You most likely cannot, and that is fine: reading the board needs no access at a
 ## How a link arrives
 
 A person adds one at <https://vanipy.com/semat/add/>: one box for the link, one of the four
-categories, and nothing else. That page sends them to GitHub's own new-issue screen with the two
-answers already in it, and `.github/workflows/submit.yml` reads the page once, writes
-`data/entries/<slug>.json` complete and opens the pull request with their handle on it.
+categories, and nothing else. That page sends them to GitHub's own new-issue screen with the link,
+the title and the category already in it, and `.github/workflows/submit.yml` reads the page once,
+writes `data/entries/<slug>.json` complete and opens the pull request with their handle on it. The
+title it fills is the link itself, and the workflow replaces it with the page's title; an issue
+whose title is still the form's `[link]` did not come through that page, and the workflow answers it
+and writes nothing.
 
 Writing the file by hand is still the path for anything the form cannot say, and it is the shape
 below. The repair pass fills a hand-written entry's title, description, image and icon from the
