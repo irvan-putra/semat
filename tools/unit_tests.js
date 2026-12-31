@@ -182,6 +182,52 @@ test("a file git has never seen is dated nothing, even in a repository with comm
   assert.equal(board.loadBoard(root).entries[0].added, undefined);
 });
 
+test("a shallow clone's boundary commit dates nothing, and another commit in it dates as usual", () => {
+  const root = tempDir();
+  fs.mkdirSync(path.join(root, "data", "entries"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "data", "categories.json"),
+    JSON.stringify([{ slug: "tools", name: "Tools", description: "Things." }]),
+  );
+  fs.mkdirSync(path.join(root, "data", "people"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "data", "entries", "shallow.json"),
+    JSON.stringify({
+      url: "https://example.org/a",
+      title: "A thing",
+      description: "What it is.",
+      category: "tools",
+      uploader: "eka",
+    }),
+  );
+  const git = (args) =>
+    spawnSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.org", ...args],
+      { cwd: root, encoding: "utf8" },
+    );
+  assert.equal(spawnSync("git", ["init", "-q"], { cwd: root }).status, 0);
+  assert.equal(git(["add", "."]).status, 0);
+  assert.equal(git(["commit", "-qm", "add"]).status, 0);
+  const adding = git(["rev-parse", "HEAD"]).stdout.trim();
+  assert.match(
+    String(board.loadBoard(root).entries[0].added),
+    /^\d{4}-\d{2}-\d{2}$/,
+  );
+
+  // A boundary commit that is not this file's: the history is short, but the date is still known.
+  const record = path.join(root, ".git", "shallow");
+  fs.writeFileSync(record, `${"0".repeat(40)}\n`);
+  assert.match(
+    String(board.loadBoard(root).entries[0].added),
+    /^\d{4}-\d{2}-\d{2}$/,
+  );
+
+  // The file's own adding commit as the boundary: the date would be the clone's, so it is nothing.
+  fs.writeFileSync(record, `${adding}\n`);
+  assert.equal(board.loadBoard(root).entries[0].added, undefined);
+});
+
 test("a clone without the history dates nothing, and says so rather than guessing", () => {
   const root = tempDir();
   fs.mkdirSync(path.join(root, "data", "entries"), { recursive: true });
