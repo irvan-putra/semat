@@ -16,19 +16,19 @@ const pages = require("./pages");
 function pageFiles(board, addEntryUrl) {
   return [
     { file: "index.html", html: pages.indexPage(board, addEntryUrl) },
-    { file: "c/index.html", html: pages.categoriesPage(board) },
-    { file: "p/index.html", html: pages.peoplePage(board) },
+    { file: "c/index.html", html: pages.categoriesPage(board, addEntryUrl) },
+    { file: "p/index.html", html: pages.peoplePage(board, addEntryUrl) },
     ...board.categories.map((category) => ({
       file: `c/${category.slug}/index.html`,
-      html: pages.categoryPage(board, category),
+      html: pages.categoryPage(board, category, addEntryUrl),
     })),
     ...peopleOf(board).map((person) => ({
       file: `p/${person.handle}/index.html`,
-      html: pages.personPage(board, person),
+      html: pages.personPage(board, person, addEntryUrl),
     })),
     ...board.entries.map((entry) => ({
       file: `e/${entry.slug}/index.html`,
-      html: pages.entryPage(board, entry),
+      html: pages.entryPage(board, entry, addEntryUrl),
     })),
   ];
 }

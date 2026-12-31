@@ -54,13 +54,6 @@ footer.bar p {
   text-decoration: none;
 }
 
-.tagline {
-  margin: 0;
-  color: var(--quiet);
-  font-size: 0.75rem;
-  line-height: 1.35;
-}
-
 main {
   padding: 0.75rem 1rem 2rem;
   max-width: 52rem;
@@ -97,36 +90,28 @@ h3 {
 
 /* The counters are one line of text, not a boxed panel: the numbers are a way in, and a box
    around them costs the list a row of height for nothing. */
-.top {
+.head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin: 0 0 0.5rem;
-}
-
-.counters {
-  display: flex;
-  flex-wrap: wrap;
   gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--quiet);
-  font-size: 0.8125rem;
-}
-
-.counters strong {
-  color: var(--ink);
-}
-
-.add {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
+}
+
+/* The three counts and the button sit together at the right of the title. A count is a link
+   everywhere except on the page it counts, where it is plain text, because a link to the page you
+   are already on does nothing. */
+.tally {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  color: var(--quiet);
+  font-size: 0.75rem;
+}
+
+.tally .here {
+  color: var(--ink);
 }
 
 .entries {
@@ -207,6 +192,51 @@ h3 {
   line-height: 1.4;
 }
 
+/* A description longer than one line is a `details` whose `summary` is the text itself: closed it
+   is the same single line, open it is the whole sentence in place. No script is involved, nothing
+   is written twice, and the browser gives the summary the keyboard and the expanded state. The
+   caret sits at the end of the line and the padding keeps the text off it. */
+.entry details.long > summary.description {
+  position: relative;
+  display: block;
+  padding-right: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.entry details.long > summary.description::-webkit-details-marker {
+  display: none;
+}
+
+.entry details.long > summary.description::marker {
+  content: "";
+}
+
+.entry details.long > summary.description::after {
+  content: "\25BE";
+  position: absolute;
+  right: 0;
+  top: 0;
+  color: var(--accent);
+}
+
+.entry details.long > summary.description:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Open, the same line stops being one line. The row grows by the text it reveals and by nothing
+   else: the padding, the font and the line height are the ones the closed row already has. */
+.entry details.long[open] > summary.description {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.entry details.long[open] > summary.description::after {
+  content: "\25B4";
+}
+
 /* The card's icon comes from the page the entry links to, loaded from the page's own address and
    never copied into the repository. An icon that fails to load is removed by
    site/assets/images.js, so what is left is the plain row. */
@@ -240,28 +270,14 @@ h3 {
   letter-spacing: 0.06em;
 }
 
+.tally .button {
+  margin: 0;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+}
+
 .feedback {
   margin-top: 2rem;
   padding-top: 0.5rem;
   border-top: 1px solid var(--line);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #e8ebf0;
-    --quiet: #9aa4b2;
-    --line: #2b313a;
-    --paper: #12161c;
-    --accent: #63c9a6;
-    --pin: #e8a468;
-  }
-
-  body,
-  .bar {
-    background: var(--paper);
-  }
-
-  .bar {
-    background: #171c24;
-  }
 }

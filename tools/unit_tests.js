@@ -864,42 +864,83 @@ test("formatDate writes the day out", () => {
   assert.equal(pages.formatDate("2026-12-30"), "30 December 2026");
 });
 
-test("the board counts what it holds", () => {
-  assert.match(pages.counters(boardOf()), /<strong>1<\/strong> links/);
-});
-
-test("the three counts are links, and each one toggles back from its own list", () => {
-  const data = boardOf();
-  const onBoard = pages.counters(data);
-  assert.match(onBoard, /href="#entries"><strong>1<\/strong> links/);
-  assert.match(onBoard, /href="c\/"><strong>2<\/strong> categories/);
-  assert.match(onBoard, /href="p\/"><strong>1<\/strong> people/);
-
-  const onCategories = pages.counters(data, {
-    base: "../",
-    current: "categories",
+test("the counts alone, with no page named and no url, still read and still pluralise", () => {
+  assert.match(pages.counters(boardOf()), /1 link/);
+  const two = boardOf({
+    entries: [
+      { slug: "an-entry", ...entry() },
+      { slug: "another", ...entry({ url: "https://example.org/b" }) },
+    ],
   });
-  assert.match(onCategories, /href="..\/"><strong>1<\/strong> links/);
-  assert.match(onCategories, /href="..\/"><strong>2<\/strong> categories/);
-  assert.match(onCategories, /href="..\/p\/"><strong>1<\/strong> people/);
-
-  const onPeople = pages.counters(data, { base: "../../", current: "people" });
-  assert.match(onPeople, /href="..\/..\/"><strong>1<\/strong> people/);
-  assert.match(onPeople, /href="..\/..\/c\/"><strong>2<\/strong> categories/);
+  assert.match(pages.counters(two), /2 links/);
+  const crowd = boardOf({
+    people: [
+      { handle: "eka", ...person() },
+      { handle: "irvan", ...person({ name: "Irvan" }) },
+    ],
+  });
+  assert.match(pages.counters(crowd), /2 people/);
 });
 
-test("a count of none and a count of two both read correctly", () => {
-  const empty = pages.categoriesPage(boardOf({ entries: [] }));
-  assert.match(empty, /0 links/);
-  const two = pages.categoriesPage(
-    boardOf({
-      entries: [
-        { slug: "one", ...entry() },
-        { slug: "two", ...entry({ url: "https://example.org/b" }) },
-      ],
-    }),
+test("the header carries the three counts and the button, and a count is plain on its own page", () => {
+  const data = boardOf();
+  const board = pages.indexPage(data, "https://example.org/new");
+  const head = board.slice(
+    board.indexOf("<header"),
+    board.indexOf("</header>"),
   );
-  assert.match(two, /2 links/);
+  assert.match(head, /<span class="here">1 link<\/span>/);
+  assert.match(head, /<a href="c\/">2 categories<\/a>/);
+  assert.match(head, /<a href="p\/">1 person<\/a>/);
+  assert.match(head, /class="button"[^>]*data-add-entry>Add an entry/);
+
+  const categories = pages.categoriesPage(data, "https://example.org/new");
+  const categoriesHead = categories.slice(
+    categories.indexOf("<header"),
+    categories.indexOf("</header>"),
+  );
+  assert.match(categoriesHead, /<a href="..\/">1 link<\/a>/);
+  assert.match(categoriesHead, /<span class="here">2 categories<\/span>/);
+  assert.match(categoriesHead, /<a href="..\/p\/">1 person<\/a>/);
+
+  const people = pages.peoplePage(data, "https://example.org/new");
+  const peopleHead = people.slice(
+    people.indexOf("<header"),
+    people.indexOf("</header>"),
+  );
+  assert.match(peopleHead, /<a href="..\/">1 link<\/a>/);
+  assert.match(peopleHead, /<a href="..\/c\/">2 categories<\/a>/);
+  assert.match(peopleHead, /<span class="here">1 person<\/span>/);
+});
+
+test("every page carries the button when the url is known, and the counts alone when it is not", () => {
+  const data = boardOf();
+  const url = "https://example.org/new";
+  for (const page of [
+    pages.categoriesPage(data, url),
+    pages.peoplePage(data, url),
+    pages.categoryPage(data, data.categories[0], url),
+    pages.personPage(data, data.people[0], url),
+    pages.entryPage(data, data.entries[0], url),
+  ]) {
+    assert.match(page, /data-add-entry>Add an entry/);
+  }
+  const withoutUrl = pages.categoriesPage(data);
+  assert.match(withoutUrl, /<div class="tally">/);
+  assert.doesNotMatch(withoutUrl, /data-add-entry/);
+});
+
+test("the header has no tagline, and the page head keeps its description", () => {
+  const html = pages.indexPage(boardOf(), "https://example.org/new");
+  assert.doesNotMatch(html, /kept where the chat cannot bury them/);
+  assert.match(html, /<meta name="description" content="[^"]+">/);
+});
+
+test("the categories page lists every category with what is filed under it", () => {
+  const html = pages.categoriesPage(boardOf());
+  assert.match(html, /<h1>Categories<\/h1>/);
+  assert.match(html, /<a href="tools\/">Tools<\/a>/);
+  assert.match(html, /1 link</);
 });
 
 test("a person with no profile still gets a row on the people page", () => {
@@ -910,11 +951,14 @@ test("a person with no profile still gets a row on the people page", () => {
   assert.doesNotMatch(html, /class="description"/);
 });
 
-test("the categories page lists every category with what is filed under it", () => {
-  const html = pages.categoriesPage(boardOf());
-  assert.match(html, /<h1>Categories<\/h1>/);
-  assert.match(html, /<a href="tools\/">Tools<\/a>/);
-  assert.match(html, /1 link</);
+test("a person who has posted nothing is still listed, with a zero", () => {
+  const html = pages.peoplePage(
+    boardOf({
+      entries: [],
+      people: [{ handle: "eka", ...person() }],
+    }),
+  );
+  assert.match(html, /0 links/);
 });
 
 test("the people page lists everyone with what they posted", () => {
@@ -962,29 +1006,46 @@ test("a row carries the page's icon and site, and the thumbnail is on the entry'
   );
 });
 
-test("the board page shows the pinned entry, every category, and the counters", () => {
+test("the board is one list: the pinned entry first, then newest first, with the counters", () => {
   const html = pages.indexPage(
     boardOf({
       entries: [
         { slug: "an-entry", ...entry({ pinned: true }) },
         {
           slug: "another",
-          ...entry({ url: "https://example.org/b", category: "reading" }),
+          ...entry({
+            url: "https://example.org/b",
+            category: "reading",
+            added: "2026-12-31",
+          }),
         },
       ],
     }),
     "https://github.com/irvan-putra/semat/new/main?filename=x",
   );
-  assert.match(html, /Pinned/);
   assert.match(html, /class="pin"/);
-  assert.match(html, /href="c\/reading\/"/);
+  assert.match(html, /href="c\/reading\/">Reading<\/a>/);
   assert.match(html, /Feedback/);
+  assert.doesNotMatch(html, /<h2[^>]*>Pinned/);
+  assert.doesNotMatch(html, /<h2 id="c-/);
+  assert.equal((html.match(/<li class="entry">/g) || []).length, 2);
+  assert.ok(
+    html.indexOf('href="https://example.org/a"') <
+      html.indexOf('href="https://example.org/b"'),
+    "the pinned entry comes first even though the other one is newer",
+  );
 });
 
-test("a board with nothing pinned says nothing about pinning, and an empty category says so", () => {
-  const html = pages.indexPage(boardOf(), "https://example.org/new");
-  assert.doesNotMatch(html, /Pinned/);
-  assert.match(html, /Nothing here yet\./);
+test("an empty board says so once, and a board with entries has no pinned heading", () => {
+  const empty = pages.indexPage(
+    boardOf({ entries: [] }),
+    "https://example.org/new",
+  );
+  assert.match(empty, /Nothing here yet\./);
+  assert.doesNotMatch(empty, /Pinned/);
+  const one = pages.indexPage(boardOf(), "https://example.org/new");
+  assert.doesNotMatch(one, /Pinned/);
+  assert.doesNotMatch(one, /Nothing here yet\./);
 });
 
 test("a category page lists its entries", () => {
@@ -1194,7 +1255,7 @@ test("archiving the merge puts both rows back and leaves nothing else changed", 
   assert.doesNotMatch(pages.entryPage(data, data.entries[0]), /Merged with/);
 });
 
-test("a merge across two categories keeps a row in each, and each row counts the other", () => {
+test("a merge across two categories is one row on the board, and a row on each category page", () => {
   const data = merged({
     entries: [
       { slug: "first", ...entry({ title: "First", added: "2026-12-30" }) },
@@ -1209,10 +1270,14 @@ test("a merge across two categories keeps a row in each, and each row counts the
       },
     ],
   });
-  const html = pages.indexPage(data, "https://example.org/new");
-  assert.equal((html.match(/<li class="entry">/g) || []).length, 2);
-  assert.equal((html.match(/\+1 more/g) || []).length, 2);
-  assert.match(html, /<a href="p\/eka\/">Eka<\/a>/);
+  const boardHtml = pages.indexPage(data, "https://example.org/new");
+  assert.equal((boardHtml.match(/<li class="entry">/g) || []).length, 1);
+  assert.equal((boardHtml.match(/\+1 more/g) || []).length, 1);
+  const tools = pages.categoryPage(data, data.categories[0]);
+  const reading = pages.categoryPage(data, data.categories[1]);
+  assert.equal((tools.match(/<li class="entry">/g) || []).length, 1);
+  assert.equal((reading.match(/<li class="entry">/g) || []).length, 1);
+  assert.match(reading, /\+1 more/);
 });
 
 test("every page the board has is in the list", () => {
@@ -1699,7 +1764,7 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
     "build: 7 pages and 5 assets in _site/",
-    "links: 79 local links in 7 pages, 0 problem(s)",
+    "links: 92 local links in 7 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 

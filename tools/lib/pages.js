@@ -9,6 +9,14 @@
 const { byNewest, mergeGroups, peopleOf } = require("./board");
 
 const REPO = "https://github.com/irvan-putra/semat";
+
+// The most characters that still fit on one line of a row, measured rather than guessed: at the
+// narrowest width the board is read at (390px), the description column is 358px wide, and at 13px
+// the widest font in the stack puts about 6.7px on a character, so about 53 characters fit. The
+// threshold sits under that to leave room for wide glyphs. A description longer than this is the
+// one that gets a caret; a shorter one must not, because a caret over text that already fits
+// opens nothing.
+const DESCRIPTION_LINE = 48;
 const ESCAPES = {
   "&": "&amp;",
   "<": "&lt;",
@@ -48,7 +56,7 @@ function formatDate(value) {
 }
 
 /**
- * @param {{base: string, title: string, description: string, body: string}} page
+ * @param {{base: string, title: string, description: string, body: string, nav: string}} page
  */
 function layout(page) {
   return `<!DOCTYPE html>
@@ -62,15 +70,17 @@ function layout(page) {
 </head>
 <body>
 <header class="bar">
+<div class="head">
 <a class="brand" href="${page.base}">semat</a>
-<p class="tagline">Links the Build Club Jakarta group shares, kept where the chat cannot bury them.</p>
+${page.nav}
+</div>
 </header>
 <main id="main">
 ${page.body}
 </main>
 <footer class="bar">
-<p><a href="${REPO}">The repository</a>: an entry is a pull request, and the review is the approval.</p>
-<p>Built with AI assistance at Irvan's direction, and not everything here has been reviewed by him. <a href="${REPO}/blob/main/AI-DECLARATION.md">AI-DECLARATION.md</a>.</p>
+<p>Built with AI assistance at Irvan's direction, and not everything here has been reviewed by him.</p>
+<p>See <a href="${REPO}/blob/main/AI-DECLARATION.md">AI-DECLARATION.md</a>.</p>
 </footer>
 <script src="${page.base}assets/feedback.js" defer></script>
 <script src="${page.base}assets/counts.js" defer></script>
@@ -91,16 +101,19 @@ ${page.body}
  * @param {{base?: string, current?: string}} [where]
  */
 function counters(board, where) {
-  const base = where === undefined ? "" : where.base;
-  const current = where === undefined ? "" : where.current;
+  const options = where === undefined ? {} : where;
+  const base = options.base === undefined ? "" : options.base;
+  const current = options.current === undefined ? "" : options.current;
+  const add = options.add === undefined ? "" : options.add;
   const home = base === "" ? "#entries" : base;
-  const categories = current === "categories" ? home : `${base}c/`;
-  const people = current === "people" ? home : `${base}p/`;
-  return `<ul class="counters">
-<li><a href="${home}"><strong>${board.entries.length}</strong> links</a></li>
-<li><a href="${categories}"><strong>${board.categories.length}</strong> categories</a></li>
-<li><a href="${people}"><strong>${peopleOf(board).length}</strong> people</a></li>
-</ul>`;
+  const PLURAL = { category: "categories", link: "links", person: "people" };
+  const one = (count, word) => `${count} ${count === 1 ? word : PLURAL[word]}`;
+  const item = (count, word, href) =>
+    current === word
+      ? `<span class="here">${one(count, word)}</span>`
+      : `<a href="${href}">${one(count, word)}</a>`;
+  const button = add === "" ? "" : ` ${addEntryButton(add)}`;
+  return `<div class="tally">${item(board.entries.length, "link", home)} · ${item(board.categories.length, "category", `${base}c/`)} · ${item(peopleOf(board).length, "person", `${base}p/`)}${button}</div>`;
 }
 
 /**
@@ -110,6 +123,23 @@ function counters(board, where) {
  */
 function mergesOf(board) {
   return board.merges === undefined ? [] : board.merges;
+}
+
+/**
+ * The description on a row: one line when it fits, and a line with a caret when it does not. The
+ * caret is a `details` whose `summary` is the text itself, so nothing is written twice: closed it
+ * is the one clamped line, open it is the whole sentence, in place, and the row grows only by the
+ * text it reveals. It works with no script, and the browser gives it the keyboard for free.
+ * @param {any} entry
+ */
+function descriptionRow(entry) {
+  const text = escapeHtml(entry.description);
+  if (entry.description.length <= DESCRIPTION_LINE) {
+    return `<p class="description">${text}</p>`;
+  }
+  return `<details class="long">
+<summary class="description">${text}</summary>
+</details>`;
 }
 
 /**
@@ -124,6 +154,9 @@ function mergesOf(board) {
  * @param {string[]} others the other entries this one is merged with
  */
 function entryItem(entry, board, base, others) {
+  const category = board.categories.find(
+    (item) => item.slug === entry.category,
+  );
   const person = peopleOf(board).find((item) => item.handle === entry.uploader);
   const pin = entry.pinned === true ? ' <span class="pin">pinned</span>' : "";
   const icon =
@@ -137,8 +170,8 @@ function entryItem(entry, board, base, others) {
       : ` · <a href="${base}e/${entry.slug}/">+${others.length} more</a>`;
   return `<li class="entry">
 <h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a> <span class="where">${icon}${escapeHtml(domain)}</span>${pin}</h3>
-<p class="description">${escapeHtml(entry.description)}</p>
-<p class="meta"><a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}e/${entry.slug}/">feedback</a>${more}</p>
+${descriptionRow(entry)}
+<p class="meta"><a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}c/${category.slug}/">${escapeHtml(category.name)}</a> · <a href="${base}e/${entry.slug}/">feedback</a>${more}</p>
 </li>`;
 }
 
@@ -198,8 +231,8 @@ function counterLine(slug) {
 /**
  * @param {string} url the new-file page, skeleton and file name already in it
  */
-function addEntryBox(url) {
-  return `<p class="add"><a class="button" href="${escapeHtml(url)}" data-add-entry>Add an entry</a></p>`;
+function addEntryButton(url) {
+  return `<a class="button" href="${escapeHtml(url)}" data-add-entry>Add an entry</a>`;
 }
 
 /**
@@ -207,35 +240,18 @@ function addEntryBox(url) {
  * @param {string} addEntryUrl
  */
 function indexPage(board, addEntryUrl) {
-  const pinned = board.entries.filter((entry) => entry.pinned === true);
-  const pinnedSection =
-    pinned.length === 0
-      ? ""
-      : `<section class="group" aria-labelledby="pinned-heading">
-<h2 id="pinned-heading">Pinned</h2>
-${entryList(pinned, board, "")}
-</section>`;
-  const sections = board.categories.map((category) => {
-    const entries = board.entries.filter(
-      (entry) => entry.category === category.slug,
-    );
-    return `<section class="group" aria-labelledby="c-${category.slug}">
-<h2 id="c-${category.slug}"><a href="c/${category.slug}/">${escapeHtml(category.name)}</a></h2>
-${entryList(byNewest(entries), board, "")}
-</section>`;
-  });
+  const pinned = byNewest(
+    board.entries.filter((entry) => entry.pinned === true),
+  );
+  const rest = byNewest(board.entries.filter((entry) => entry.pinned !== true));
   return layout({
     base: "",
+    nav: counters(board, { current: "link", add: addEntryUrl }),
     title: "semat: the group's links, kept",
     description:
-      "A board for the links the Build Club Jakarta group shares, grouped by category and by who posted them.",
-    body: `<div class="top">
-${counters(board)}
-${addEntryBox(addEntryUrl)}
-</div>
-<div id="entries">
-${pinnedSection}
-${sections.join("\n")}
+      "A board for the links the Build Club Jakarta group shares, in one list, with each entry's category beside its date.",
+    body: `<div id="entries">
+${entryList([...pinned, ...rest], board, "")}
 </div>
 ${feedbackBox("the board")}`,
   });
@@ -245,7 +261,7 @@ ${feedbackBox("the board")}`,
  * Every category, each one a link to its own page.
  * @param {{categories: any[], people: any[], entries: any[]}} board
  */
-function categoriesPage(board) {
+function categoriesPage(board, addEntryUrl) {
   const rows = board.categories
     .map((category) => {
       const count = board.entries.filter(
@@ -260,6 +276,11 @@ function categoriesPage(board) {
     .join("\n");
   return layout({
     base: "../",
+    nav: counters(board, {
+      base: "../",
+      current: "category",
+      add: addEntryUrl,
+    }),
     title: "Categories: semat",
     description: "Every category on the board, and what is filed under it.",
     body: `<p class="crumb"><a href="../">the board</a></p>
@@ -275,7 +296,7 @@ ${rows}
  * Everyone with a page on the board, each one a link to theirs.
  * @param {{categories: any[], people: any[], entries: any[]}} board
  */
-function peoplePage(board) {
+function peoplePage(board, addEntryUrl) {
   const rows = peopleOf(board)
     .map((person) => {
       const count = board.entries.filter(
@@ -290,6 +311,7 @@ ${person.bio === "" ? "" : `<p class="description">${escapeHtml(person.bio)}</p>
     .join("\n");
   return layout({
     base: "../",
+    nav: counters(board, { base: "../", current: "person", add: addEntryUrl }),
     title: "People: semat",
     description: "Everyone who has posted a link to the board.",
     body: `<p class="crumb"><a href="../">the board</a></p>
@@ -305,12 +327,17 @@ ${rows}
  * @param {{categories: any[], people: any[], entries: any[]}} board
  * @param {any} category
  */
-function categoryPage(board, category) {
+function categoryPage(board, category, addEntryUrl) {
   const entries = byNewest(
     board.entries.filter((entry) => entry.category === category.slug),
   );
   return layout({
     base: "../../",
+    nav: counters(board, {
+      base: "../../",
+      current: "category",
+      add: addEntryUrl,
+    }),
     title: `${category.name}: semat`,
     description: category.description,
     body: `<p class="crumb"><a href="../../">the board</a></p>
@@ -326,7 +353,7 @@ ${feedbackBox(`the ${category.name} list`)}`,
  * @param {{categories: any[], people: any[], entries: any[]}} board
  * @param {any} person
  */
-function personPage(board, person) {
+function personPage(board, person, addEntryUrl) {
   const entries = byNewest(
     board.entries.filter((entry) => entry.uploader === person.handle),
   );
@@ -342,6 +369,11 @@ function personPage(board, person) {
           .join(" · ")}</p>`;
   return layout({
     base: "../../",
+    nav: counters(board, {
+      base: "../../",
+      current: "person",
+      add: addEntryUrl,
+    }),
     title: `${person.name}: semat`,
     description: `The links ${person.name} posted to the board.`,
     body: `<p class="crumb"><a href="../../">the board</a></p>
@@ -358,7 +390,7 @@ ${entryList(entries, board, "../../")}`,
  * @param {{categories: any[], people: any[], entries: any[]}} board
  * @param {any} entry
  */
-function entryPage(board, entry) {
+function entryPage(board, entry, addEntryUrl) {
   const category = board.categories.find(
     (item) => item.slug === entry.category,
   );
@@ -385,6 +417,7 @@ function entryPage(board, entry) {
       : `<p><img class="thumb wide" src="${escapeHtml(entry.image)}" alt="" loading="lazy" data-drop-if-broken></p>`;
   return layout({
     base: "../../",
+    nav: counters(board, { base: "../../", add: addEntryUrl }),
     title: `${entry.title}: semat`,
     description: entry.description,
     body: `<p class="crumb"><a href="../../">the board</a> · <a href="../../c/${category.slug}/">${escapeHtml(category.name)}</a></p>
@@ -400,7 +433,9 @@ ${feedbackBox(entry.title)}`,
 }
 
 module.exports = {
-  addEntryBox,
+  addEntryButton,
+  DESCRIPTION_LINE,
+  descriptionRow,
   categoriesPage,
   categoryPage,
   counters,
