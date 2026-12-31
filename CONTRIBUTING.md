@@ -1,25 +1,34 @@
 # Adding a link, and adding a person
 
-An entry is a pull request that adds one file, and the review of that pull request is the
-approval: nothing lands on the board without a person reading it.
+An entry is one file, and the review of the change that adds it is the approval: nothing lands on
+the board without a person reading it.
 
-The easiest way is the **Add an entry** button on the board. It opens GitHub's new-file page in
-`data/entries/` with the entry skeleton already in the box, from `data/entry-template.json`. Change
-the fields and press **Propose new file**: that makes a branch and a pull request, and nothing lands
-on `main` without review. The button gives the file a name of its own, like
-`entry-2026-12-30-7k2m.json`, so two people never land on the same path; renaming it to something
-readable is optional.
+What a file must contain, the four categories and what each one means, and a prompt to hand an
+assistant are on the site at <https://vanipy.com/semat/g/>, and the same rules are in
+[AGENTS.md](AGENTS.md) for an assistant to read directly. This file is the part the guide does not
+carry: what happens when you press the button, and what the repository asks of a change.
+
+**Add an entry** on the board opens the adding section of the guide, which is where the rules are.
+The button at the end of that section opens GitHub's new-file page in `data/entries/` with the
+entry skeleton already in the box, from `data/entry-template.json`, and gives the file a name of
+its own, like `entry-2026-12-30-7k2m.json`, so two people never land on the same path. Renaming it
+to something readable is optional.
+
+What GitHub does next depends on your access, and it decides rather than we do. With write access
+to the repository the editor saves straight to `main`, which is the owner's path and a commit rather
+than a pull request. Without it GitHub forks the repository and opens a pull request for you, and
+the review and the checks happen there. That is the path almost everyone takes.
 
 A profile in `data/people/` is optional. An entry that names a handle with no profile still builds:
 the person appears on the board under their handle until they write one.
 
-1. Add `data/entries/<slug>.json` in the shape the README shows. The slug is the file name.
+1. Add `data/entries/<slug>.json` in the shape the guide page shows. The slug is the file name.
 2. A profile is optional: `data/people/<handle>.json` adds a real name, a sentence about them and
    their own links. Without one the entry appears under the handle it names. Nothing needs adding
    for the card's image and icon: those are read from the page the entry links to, once, when the
    entry lands.
-3. Open the pull request. `npm run check` runs on it: the entry has to pass every rule in
-   `tools/lib/board.js`, and the site has to build.
+3. `npm run check` runs on the change: the entry has to pass every rule in `tools/lib/board.js`, and
+   the site has to build. A pull request shows that as the checks on it.
 
 A sales link, a referral link, or a link with no description is closed rather than merged.
 
