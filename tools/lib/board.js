@@ -312,7 +312,10 @@ function checkPeople(people, problems) {
       const github = person.links && person.links.GitHub;
       if (typeof github === "string") {
         const named = github.replace(/\/+$/, "").split("/").pop();
-        if (named && named.toLowerCase() !== String(person.handle).toLowerCase()) {
+        if (
+          named &&
+          named.toLowerCase() !== String(person.handle).toLowerCase()
+        ) {
           problems.push(
             `${label}: the GitHub link names "${named}", so this profile belongs to that handle rather than "${person.handle}"`,
           );
