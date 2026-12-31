@@ -98,7 +98,7 @@ function addedDate(root, file) {
         "log",
         "--diff-filter=A",
         "--follow",
-        "--format=%as",
+        "--format=%as %H",
         "--",
         file,
       ],
@@ -110,8 +110,28 @@ function addedDate(root, file) {
   // The commit that added the file, and nothing else: in a short history the oldest commit is
   // the boundary of the clone rather than the adding commit, so a date taken from it would be
   // wrong instead of absent.
-  const dates = said.split("\n").filter((line) => line.trim() !== "");
-  return dates.length === 0 ? undefined : dates[dates.length - 1].trim();
+  const found = said.split("\n").filter((line) => line.trim() !== "");
+  if (found.length === 0) return undefined;
+  const [date, commit] = found[found.length - 1].trim().split(" ");
+  // A shallow clone reports its own boundary commit as the commit that added every file in it.
+  // That is the clone's date, not the entry's, so the date is unknown rather than wrong.
+  if (shallowBoundary(root).includes(commit)) return undefined;
+  return date;
+}
+
+/**
+ * The commits a shallow clone was cut at, from git's own record of them. Empty in a full clone,
+ * which is every checkout the board is published from.
+ * @param {string} root
+ */
+function shallowBoundary(root) {
+  const record = path.join(root, ".git", "shallow");
+  if (!fs.existsSync(record)) return [];
+  return fs
+    .readFileSync(record, "utf8")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
 }
 
 /** @param {string} dir */
