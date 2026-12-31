@@ -282,3 +282,51 @@ h2[id] {
   text-align: left;
   vertical-align: top;
 }
+
+/* The form: one box and four buttons, which is the whole of a submission. It is the page's body
+   rather than a panel inside it, because there is nothing else on the page. */
+.submit {
+  margin: 1rem 0 0;
+}
+
+.submit .field {
+  margin: 0 0 0.75rem;
+}
+
+.submit label,
+.submit legend {
+  display: block;
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.submit input[type="url"] {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.submit fieldset {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.submit .choice {
+  display: block;
+  margin: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.submit .choice-name {
+  font-weight: 600;
+}
+
+.submit .choice-what {
+  color: var(--quiet);
+}

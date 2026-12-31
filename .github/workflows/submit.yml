@@ -1,0 +1,105 @@
+name: a submitted link becomes an entry
+
+# The form at vanipy.com/semat/add/ sends a person to GitHub's own new-issue screen with the link
+# and the category already in it. This is what turns that issue into the entry: one read of the
+# page, at submission, and a pull request. Nothing here runs on a schedule, and the only request
+# that leaves GitHub is the one read of the page somebody just submitted.
+#
+# Not pull_request_target, and not a workflow writing to a contributor's branch: the issue is
+# opened by the person, the branch is pushed by this repository's own token, and there is no
+# fork's code anywhere near the write.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  # contents to push the branch, pull-requests to open it, issues to answer on the issue, actions
+  # to start the checks: a branch pushed with this token does not start a workflow by itself.
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: submit-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  entry:
+    # A feedback issue is a commenter's, not a submission: it carries the feedback label, and
+    # there is no link in it to read.
+    if: ${{ !contains(github.event.issue.labels.*.name, 'feedback') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          # An entry's date is the commit that added its file, so the branch carries the history.
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the issue, and the page it names
+        id: read
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -eu
+          printf '%s\n' "$ISSUE_BODY" > "$RUNNER_TEMP/issue.md"
+          node tools/submit_issue.js \
+            --body-file "$RUNNER_TEMP/issue.md" \
+            --author "$ISSUE_AUTHOR" \
+            --number "$ISSUE_NUMBER" \
+            --out "$RUNNER_TEMP"
+          echo "status=$(jq -r .status "$RUNNER_TEMP/result.json")" >> "$GITHUB_OUTPUT"
+      - name: Say what is wrong with the submission
+        if: steps.read.outputs.status == 'invalid'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh issue comment "${{ github.event.issue.number }}" --body-file "$RUNNER_TEMP/comment.md"
+      - name: Say the link is already on the board
+        if: steps.read.outputs.status == 'duplicate'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          gh issue comment "${{ github.event.issue.number }}" --body-file "$RUNNER_TEMP/comment.md"
+          gh issue close "${{ github.event.issue.number }}" --reason "not planned"
+      - name: Open the pull request
+        if: steps.read.outputs.status == 'entry'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -eu
+          branch="submit/$ISSUE_NUMBER"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data/entries
+          git commit -m "$(cat "$RUNNER_TEMP/pr-title.txt")"
+          git push --set-upstream origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "$(cat "$RUNNER_TEMP/pr-title.txt")" \
+            --body-file "$RUNNER_TEMP/pr-body.md" > "$RUNNER_TEMP/pr-url"
+      - name: Start the checks on the branch
+        if: steps.read.outputs.status == 'entry'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh workflow run code-checks.yml --ref "submit/$ISSUE_NUMBER"
+      - name: Say where the entry is
+        if: steps.read.outputs.status == 'entry'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -eu
+          {
+            printf 'Pull request: %s\n\n' "$(cat "$RUNNER_TEMP/pr-url")"
+            cat "$RUNNER_TEMP/comment.md"
+          } > "$RUNNER_TEMP/comment-with-pr.md"
+          gh issue comment "$ISSUE_NUMBER" --body-file "$RUNNER_TEMP/comment-with-pr.md"

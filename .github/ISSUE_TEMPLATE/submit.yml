@@ -1,0 +1,36 @@
+# The form the board's + opens, one tap from vanipy.com/semat/add/. Two fields, and their ids are
+# load-bearing: the page fills them through the address, as ?url=...&category=..., so renaming one
+# breaks the prefill without breaking anything loudly.
+#
+# The category is a dropdown because GitHub's form schema has no other element for one choice out
+# of four, so the options are the slugs themselves and the description says what each one means.
+name: Add a link
+description: One link and one category. The board reads the rest from the page.
+title: "[link] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Paste the link and pick the category it belongs in. That is the whole submission: the
+        board reads the page's own title, description, picture and icon, writes the entry, and
+        opens a pull request with your GitHub handle on it.
+  - type: input
+    id: url
+    attributes:
+      label: Link
+      description: The address of the page, starting with https://.
+      placeholder: https://example.org/something
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: "tools: apps, libraries, services. reading: articles, papers, write-ups. events: meetups, talks, showcases. community: groups, fellows, strangers."
+      options:
+        - tools
+        - reading
+        - events
+        - community
+    validations:
+      required: true

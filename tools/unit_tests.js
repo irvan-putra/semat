@@ -11,6 +11,7 @@ const ROOT = path.join(__dirname, "..");
 const addEntry = require("./lib/add-entry");
 const board = require("./lib/board");
 const repair = require("./lib/repair");
+const submit = require("./lib/submit");
 const repairCli = require("./repair_entries");
 const checks = require("./lib/checks");
 const pages = require("./lib/pages");
@@ -340,9 +341,13 @@ test("an unknown field is named", () => {
   ]);
 });
 
-test("every required entry field is named when it is missing, and the date is not one of them", () => {
+test("every required entry field is named when it is missing, and the date and description are not", () => {
   const problems = board.validate(boardOf({ entries: [{ slug: "an-entry" }] }));
-  for (const key of ["category", "description", "title", "uploader", "url"]) {
+  assert.ok(
+    !problems.some((problem) => problem.includes('"description"')),
+    "a description is not required: the form does not ask for one",
+  );
+  for (const key of ["category", "title", "uploader", "url"]) {
     assert.ok(
       problems.includes(`data/entries/an-entry.json: "${key}" is required`),
       `expected a problem for ${key}`,
@@ -1158,7 +1163,7 @@ test("the header carries the three counts and the button, and a count is plain o
   assert.match(head, /<a href="p\/">1 person<\/a>/);
   assert.match(
     head,
-    /class="button"[^>]*aria-label="Add an entry, and what the rules are">\+<\/a>/,
+    /class="button" href="add\/" aria-label="Add a link">\+<\/a>/,
   );
 
   const categories = pages.categoriesPage(data, "https://example.org/new");
@@ -1190,10 +1195,7 @@ test("every page carries the button when the url is known, and the counts alone 
     pages.personPage(data, data.people[0], url),
     pages.entryPage(data, data.entries[0], url),
   ]) {
-    assert.match(
-      page,
-      /aria-label="Add an entry, and what the rules are">\+<\/a>/,
-    );
+    assert.match(page, /aria-label="Add a link">\+<\/a>/);
   }
   const withoutUrl = pages.categoriesPage(data);
   assert.match(withoutUrl, /<div class="tally">/);
@@ -1649,6 +1651,7 @@ test("every page the board has is in the list", () => {
     "c/index.html",
     "p/index.html",
     "g/index.html",
+    "add/index.html",
     "c/tools/index.html",
     "c/reading/index.html",
     "p/eka/index.html",
@@ -1660,7 +1663,7 @@ test("the build writes every page and copies the assets", () => {
   const root = boardDir();
   const outDir = path.join(root, "_site");
   const result = site.buildSite({ root, outDir });
-  assert.deepEqual(result, { assets: 6, pages: 8 });
+  assert.deepEqual(result, { assets: 6, pages: 9 });
   assert.ok(fs.existsSync(path.join(outDir, "e", "an-entry", "index.html")));
   assert.ok(fs.existsSync(path.join(outDir, "assets", "site.css")));
 });
@@ -1747,17 +1750,17 @@ test("an entry naming someone with no profile still has a page, under their hand
   assert.doesNotMatch(html, /<p class="note"><\/p>/);
 });
 
-test("the button in the header opens the guide's adding section, and the template is one tap on", () => {
+test("the button in the header opens the form, and the guide's adding section is one line behind it", () => {
   const html = pages.indexPage(boardOf(), "https://example.org/new?x=1");
-  assert.match(
-    html,
-    /aria-label="Add an entry, and what the rules are">\+<\/a>/,
-  );
-  assert.match(html, /href="g\/#adding"/);
-  // The editor is on the guide, not in the header: the tap in between is where the rules are read.
+  assert.match(html, /aria-label="Add a link">\+<\/a>/);
+  assert.match(html, /href="add\/"/);
+  // The editor is on the guide, not in the header: the form is the way in, and the file is the
+  // short alternative for anything the form cannot say.
   assert.doesNotMatch(html, /example\.org\/new/);
   const guide = pages.guidePage(boardOf(), "https://example.org/new?x=1");
   assert.match(guide, /<h2 id="adding">Adding one<\/h2>/);
+  assert.match(guide, /<a class="button" href="\.\.\/add\/">Add a link<\/a>/);
+  assert.match(guide, /Rather write the file by hand\?/);
   assert.match(
     guide,
     /href="https:\/\/example.org\/new\?x=1"[^>]*data-add-entry/,
@@ -2273,8 +2276,8 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runLinks(paths, out), 0);
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
-    "build: 8 pages and 6 assets in _site/",
-    "links: 97 local links in 8 pages, 0 problem(s)",
+    "build: 9 pages and 6 assets in _site/",
+    "links: 111 local links in 9 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 
@@ -2409,7 +2412,7 @@ test("the image script does nothing on a page with no document", () => {
   loadInBrowser(path.join(ROOT, "site", "assets", "images.js"), null);
 });
 
-test("the four command files run a process of their own", () => {
+test("the five command files run a process of their own", () => {
   for (const name of [
     "build_site.js",
     "check_entries.js",
@@ -2421,4 +2424,491 @@ test("the four command files run a process of their own", () => {
     });
     assert.equal(run.status, 0, `${name} exited ${run.status}`);
   }
+  // The submission command needs an issue to read. An issue that names no link is an answer and
+  // not a write, which is what keeps this test off the repository's own data.
+  const body = path.join(tempDir(), "issue.md");
+  fs.writeFileSync(body, "### Something else\n\nNot a submission.\n");
+  const run = spawnSync(
+    process.execPath,
+    [
+      path.join(ROOT, "tools", "submit_issue.js"),
+      "--body-file",
+      body,
+      "--author",
+      "eka",
+      "--number",
+      "19",
+    ],
+    { env: process.env, encoding: "utf8" },
+  );
+  assert.equal(run.status, 0, `submit_issue.js exited ${run.status}`);
+  assert.match(run.stdout, /ignored: nothing written/);
+});
+
+// A submitted issue, in the shape GitHub writes one: each field's label as a heading, the answer
+// under it.
+function issueBody(url, category) {
+  return `### Link\n\n${url}\n\n### Category\n\n${category}\n`;
+}
+
+test("an issue form's headings are read into their answers, by label or by id", () => {
+  const found = submit.sections(issueBody("https://example.org/a", "tools"));
+  assert.equal(found.get("link"), "https://example.org/a");
+  assert.equal(found.get("category"), "tools");
+  const byId = submit.sections(
+    "### Url\n\nhttps://example.org/b\n### Category\n\nreading",
+  );
+  assert.equal(byId.get("url"), "https://example.org/b");
+  assert.equal(submit.sections("just a sentence").size, 0);
+});
+
+test("a submission names its link and category, and says what is wrong with them", () => {
+  assert.deepEqual(
+    submit.submission(issueBody("https://example.org/a", "tools"), [
+      "tools",
+      "reading",
+    ]),
+    {
+      asked: true,
+      url: "https://example.org/a",
+      category: "tools",
+      problems: [],
+    },
+  );
+  assert.deepEqual(
+    submit.submission(issueBody("", "nope"), ["tools", "reading"]).problems,
+    ["the link is empty", '"nope" is not one of tools, reading'],
+  );
+  assert.deepEqual(
+    submit.submission(issueBody("http://example.org/a", "tools"), ["tools"])
+      .problems,
+    ['"http://example.org/a" is not an https address'],
+  );
+  assert.equal(
+    submit.submission("### Something else\n\nhello", ["tools"]).asked,
+    false,
+  );
+});
+
+test("the entry takes the page's own words, and the link's when the page could not be read", () => {
+  const read = submit.draftFor({
+    url: "https://example.org/a",
+    category: "tools",
+    author: "eka",
+    page: {
+      title: "A page",
+      description: "What it is.",
+      image: "https://example.org/i.png",
+      favicon: "https://example.org/f.ico",
+    },
+    today: "2026-12-31",
+  });
+  assert.deepEqual(read.entry, {
+    url: "https://example.org/a",
+    title: "A page",
+    description: "What it is.",
+    category: "tools",
+    uploader: "eka",
+    image: "https://example.org/i.png",
+    favicon: "https://example.org/f.ico",
+    fetched: "2026-12-31",
+  });
+  assert.equal(read.titleFrom, "page");
+  const unread = submit.draftFor({
+    url: "https://example.org/a",
+    category: "tools",
+    author: "eka",
+    page: null,
+    today: "2026-12-31",
+  });
+  assert.deepEqual(unread.entry, {
+    url: "https://example.org/a",
+    title: "https://example.org/a",
+    category: "tools",
+    uploader: "eka",
+  });
+  assert.equal(unread.titleFrom, "link");
+});
+
+test("a page with no description and no picture leaves both out, and one that is too long is cut", () => {
+  const plain = submit.draftFor({
+    url: "https://example.org/a",
+    category: "tools",
+    author: "eka",
+    page: { title: "A page", description: "", image: "", favicon: "" },
+    today: "2026-12-31",
+  });
+  assert.equal(plain.entry.description, undefined);
+  assert.equal(plain.entry.image, undefined);
+  assert.equal(plain.entry.favicon, undefined);
+  assert.equal(plain.entry.fetched, "2026-12-31");
+  const long = submit.draftFor({
+    url: "https://example.org/a",
+    category: "tools",
+    author: "eka",
+    page: {
+      title: "t".repeat(120),
+      description: "d".repeat(500),
+      image: "",
+      favicon: "",
+    },
+    today: "2026-12-31",
+  });
+  assert.equal(long.entry.title.length, 80);
+  assert.equal(long.entry.description.length, 400);
+});
+
+test("the file name is the title as a slug, or the host and path when the title is the link", () => {
+  assert.equal(
+    submit.nameFor(
+      { url: "https://www.example.org/a/b", title: "A Page, Really!" },
+      "page",
+      new Set(),
+    ),
+    "a-page-really",
+  );
+  assert.equal(
+    submit.nameFor(
+      {
+        url: "https://www.example.org/a/b",
+        title: "https://www.example.org/a/b",
+      },
+      "link",
+      new Set(),
+    ),
+    "example-org-a-b",
+  );
+  assert.equal(
+    submit.nameFor(
+      { url: "https://example.org/", title: "Taken" },
+      "page",
+      new Set(["taken"]),
+    ),
+    "taken-2",
+  );
+});
+
+test("an issue that is not a submission is left alone", async () => {
+  const root = boardDir();
+  const result = await submit.run({
+    root,
+    body: "### Something else\n\nhello\n",
+    author: "eka",
+    number: "19",
+    today: "2026-12-31",
+    fetchPage: async () => null,
+  });
+  assert.deepEqual(result, { status: "ignored" });
+});
+
+test("a submission with a bad link, category or handle is said back, and nothing is written", async () => {
+  const root = boardDir();
+  const result = await submit.run({
+    root,
+    body: issueBody("http://example.org/a", "nope"),
+    author: "eka",
+    number: "19",
+    today: "2026-12-31",
+    fetchPage: async () => null,
+  });
+  assert.equal(result.status, "invalid");
+  assert.deepEqual(result.problems, [
+    '"http://example.org/a" is not an https address',
+    '"nope" is not one of tools, reading',
+  ]);
+  assert.match(result.comment, /Nothing was opened for this issue/);
+  assert.match(result.comment, /- "nope" is not one of tools, reading/);
+  const handle = await submit.run({
+    root,
+    body: issueBody("https://example.org/a", "tools"),
+    author: "not a handle",
+    number: "19",
+    today: "2026-12-31",
+    fetchPage: async () => null,
+  });
+  assert.deepEqual(handle.problems, ['"not a handle" is not a GitHub handle']);
+  assert.deepEqual(fs.readdirSync(path.join(root, "data", "entries")), [
+    "an-entry.json",
+  ]);
+});
+
+test("a link the board already carries opens nothing, and says which entry has it", async () => {
+  const root = boardDir();
+  const result = await submit.run({
+    root,
+    body: issueBody("https://example.org/a", "tools"),
+    author: "eka",
+    number: "19",
+    today: "2026-12-31",
+    fetchPage: async () => null,
+  });
+  assert.equal(result.status, "duplicate");
+  assert.deepEqual(result.existing, { slug: "an-entry", uploader: "eka" });
+  assert.match(
+    result.comment,
+    /Already on the board: <https:\/\/vanipy.com\/semat\/e\/an-entry\/>/,
+  );
+  assert.deepEqual(fs.readdirSync(path.join(root, "data", "entries")), [
+    "an-entry.json",
+  ]);
+});
+
+test("a submission writes the entry complete, from one read of the page", async () => {
+  const root = boardDir();
+  const result = await submit.run({
+    root,
+    body: issueBody("https://example.org/a-page", "reading"),
+    author: "eka",
+    number: "19",
+    today: "2026-12-31",
+    fetchPage: async () =>
+      '<title>A page</title><meta name="description" content="What it is."><meta property="og:image" content="/i.png"><link rel="icon" href="/f.ico">',
+  });
+  assert.equal(result.status, "entry");
+  assert.equal(result.slug, "a-page");
+  assert.equal(result.file, "data/entries/a-page.json");
+  assert.equal(result.titleFrom, "page");
+  assert.equal(result.read, true);
+  const written = JSON.parse(
+    fs.readFileSync(path.join(root, "data", "entries", "a-page.json"), "utf8"),
+  );
+  assert.deepEqual(written, {
+    url: "https://example.org/a-page",
+    title: "A page",
+    description: "What it is.",
+    category: "reading",
+    uploader: "eka",
+    image: "https://example.org/i.png",
+    favicon: "https://example.org/f.ico",
+    fetched: "2026-12-31",
+  });
+  assert.deepEqual(
+    board.validate(
+      boardOf({
+        entries: [{ slug: "a-page", ...written, added: "2026-12-31" }],
+        people: [],
+      }),
+    ),
+    [],
+  );
+  assert.equal(result.prTitle, "feature: A page (#19)");
+  assert.match(result.prBody, /Closes #19\./);
+  assert.match(result.prBody, /picture: the page's own image and icon/);
+  assert.match(result.prBody, /description: from the page/);
+  assert.match(
+    result.comment,
+    /`data\/entries\/a-page\.json`, titled "A page"/,
+  );
+});
+
+test("a page that cannot be read leaves the link as the title, and the pull request says so", async () => {
+  const root = boardDir();
+  const result = await submit.run({
+    root,
+    body: issueBody("https://example.org/a-page", "tools"),
+    author: "eka",
+    number: "19",
+    today: "2026-12-31",
+    fetchPage: async () => null,
+  });
+  assert.equal(result.titleFrom, "link");
+  assert.equal(result.read, false);
+  // A title that is the link has no words to make a name from, so the name is the host and path.
+  assert.equal(result.slug, "example-org-a-page");
+  const written = JSON.parse(
+    fs.readFileSync(
+      path.join(root, "data", "entries", "example-org-a-page.json"),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(written, {
+    url: "https://example.org/a-page",
+    title: "https://example.org/a-page",
+    category: "tools",
+    uploader: "eka",
+  });
+  assert.deepEqual(
+    board.validate(
+      boardOf({
+        entries: [
+          { slug: "example-org-a-page", ...written, added: "2026-12-31" },
+        ],
+        people: [],
+      }),
+    ),
+    [],
+  );
+  assert.match(
+    result.prBody,
+    /the link itself, because the page could not be read/,
+  );
+  assert.match(result.prBody, /not read: the page could not be read/);
+  assert.match(result.comment, /could not be read/);
+});
+
+test("a submission can be read without writing the file", async () => {
+  const root = boardDir();
+  const result = await submit.run({
+    root,
+    body: issueBody("https://example.org/a-page", "tools"),
+    author: "eka",
+    number: "19",
+    today: "2026-12-31",
+    fetchPage: async () => "<title>From the page</title>",
+    write: false,
+  });
+  assert.equal(result.status, "entry");
+  assert.deepEqual(fs.readdirSync(path.join(root, "data", "entries")), [
+    "an-entry.json",
+  ]);
+});
+
+test("the command writes the entry and the four things the workflow says next", async () => {
+  const root = boardDir();
+  const dir = tempDir();
+  const body = path.join(tempDir(), "issue.md");
+  fs.writeFileSync(body, issueBody("https://example.org/a-page", "tools"));
+  const said = [];
+  const code = await submit.main({
+    argv: [
+      "--body-file",
+      body,
+      "--author",
+      "eka",
+      "--number",
+      "19",
+      "--out",
+      dir,
+    ],
+    root,
+    out: { log: (line) => said.push(line) },
+    fetchPage: async () => "<title>From the page</title>",
+    today: "2026-12-31",
+  });
+  assert.equal(code, 0);
+  assert.deepEqual(said, ["entry: data/entries/from-the-page.json"]);
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(path.join(dir, "result.json"), "utf8")),
+    {
+      status: "entry",
+      slug: "from-the-page",
+      file: "data/entries/from-the-page.json",
+      title: "From the page",
+      titleFrom: "page",
+      read: true,
+    },
+  );
+  assert.match(
+    fs.readFileSync(path.join(dir, "pr-title.txt"), "utf8"),
+    /\(#19\)$/,
+  );
+  assert.match(
+    fs.readFileSync(path.join(dir, "pr-body.md"), "utf8"),
+    /Closes #19\./,
+  );
+  assert.match(
+    fs.readFileSync(path.join(dir, "comment.md"), "utf8"),
+    /from-the-page/,
+  );
+  assert.ok(
+    fs.existsSync(path.join(root, "data", "entries", "from-the-page.json")),
+  );
+});
+
+test("the command without an out directory says its answer and writes nothing else", async () => {
+  const root = boardDir();
+  const body = path.join(tempDir(), "issue.md");
+  fs.writeFileSync(body, issueBody("http://example.org/a", "tools"));
+  const said = [];
+  const code = await submit.main({
+    argv: ["--body-file", body, "--author", "eka", "--number", "19"],
+    root,
+    out: { log: (line) => said.push(line) },
+    fetchPage: async () => null,
+    today: "2026-12-31",
+  });
+  assert.equal(code, 0);
+  assert.deepEqual(said, ["invalid: nothing written"]);
+});
+
+test("the command refuses to run without the issue it was given", async () => {
+  await assert.rejects(
+    () =>
+      submit.main({
+        argv: [],
+        root: tempDir(),
+        out: { log: () => undefined },
+        fetchPage: async () => null,
+        today: "2026-12-31",
+      }),
+    /usage: submit_issue\.js --body-file FILE --author HANDLE --number N/,
+  );
+});
+
+test("the form is one box and four buttons, sent to GitHub's own new-issue screen", () => {
+  const html = pages.addPage(boardOf(), "https://example.org/new?x=1");
+  assert.match(
+    html,
+    /<form class="submit" method="get" action="https:\/\/github\.com\/irvan-putra\/semat\/issues\/new">/,
+  );
+  assert.match(
+    html,
+    /<input type="hidden" name="template" value="submit\.yml">/,
+  );
+  assert.match(html, /<input id="link" name="url" type="url" required/);
+  assert.match(html, /name="category" value="tools" checked/);
+  assert.match(html, /name="category" value="reading" required/);
+  assert.match(html, /aria-label="Add a link">\+<\/a>/);
+  assert.match(html, /<a href="\.\.\/g\/#adding">The guide<\/a>/);
+});
+
+test("an entry with no description is a row without a line, and a page described by its title", () => {
+  const bare = {
+    slug: "an-entry",
+    url: "https://example.org/a",
+    title: "An entry",
+    category: "tools",
+    uploader: "eka",
+    added: "2026-12-30",
+  };
+  const data = boardOf({ entries: [bare] });
+  assert.deepEqual(board.validate(data), []);
+  const index = pages.indexPage(data, "https://example.org/new");
+  assert.doesNotMatch(index, /<p class="description">/);
+  const page = pages.entryPage(
+    data,
+    data.entries[0],
+    "https://example.org/new",
+  );
+  assert.doesNotMatch(page, /<p class="description">/);
+  assert.match(
+    page,
+    /<meta name="description" content="An entry, a link on semat\.">/,
+  );
+});
+
+test("a title that is the entry's own link is the stand-in a page's title replaces", async () => {
+  const root = placeholderBoard();
+  const file = path.join(root, "data", "entries", "a-link.json");
+  const written = JSON.parse(fs.readFileSync(file, "utf8"));
+  written.title = written.url;
+  fs.writeFileSync(file, JSON.stringify(written));
+  const filled = await repair.fillFromPage({
+    root,
+    fetchPage: async () =>
+      '<title>From the page</title><meta name="description" content="And one">',
+    write: true,
+    today: "2026-12-31",
+  });
+  assert.deepEqual(filled.filled, [
+    {
+      file: "a-link.json",
+      why: "title, description taken from the page",
+      wrote: true,
+    },
+  ]);
+  assert.equal(
+    JSON.parse(fs.readFileSync(file, "utf8")).title,
+    "From the page",
+  );
 });

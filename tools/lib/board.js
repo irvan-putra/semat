@@ -26,7 +26,10 @@ const ENTRY_KEYS = [
   "uploader",
   "url",
 ];
-const ENTRY_REQUIRED = ["category", "description", "title", "uploader", "url"];
+// A description is not required: the submission form does not ask for one, and the board reads it
+// from the page instead. An entry whose page gives none has no description, and that is a row
+// without a line rather than a missing field.
+const ENTRY_REQUIRED = ["category", "title", "uploader", "url"];
 const PERSON_KEYS = ["bio", "handle", "links", "name"];
 const PERSON_REQUIRED = ["bio", "name"];
 const CATEGORY_KEYS = ["description", "name", "slug"];
@@ -371,7 +374,7 @@ function checkEntries(entries, categorySlugs, problems) {
     }
     if (!isText(entry.title, 80))
       problems.push(`${label}: the title is 1 to 80 characters`);
-    if (!isText(entry.description, 400)) {
+    if (entry.description !== undefined && !isText(entry.description, 400)) {
       problems.push(`${label}: the description is 1 to 400 characters`);
     }
     if (!isHttpsUrl(entry.url))
@@ -534,6 +537,7 @@ function mergeGroups(merges, slugs) {
 module.exports = {
   byNewest,
   ENTRIES_DIR,
+  GITHUB_HANDLE,
   MERGES_FILE,
   mergeGroups,
   peopleOf,

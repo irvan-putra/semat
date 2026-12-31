@@ -8,29 +8,38 @@ assistant are on the site at <https://vanipy.com/semat/g/>, and the same rules a
 [AGENTS.md](AGENTS.md) for an assistant to read directly. This file is the part the guide does not
 carry: what happens when you press the button, and what the repository asks of a change.
 
-**Add an entry** on the board opens the adding section of the guide, which is where the rules are.
-The button at the end of that section opens GitHub's new-file page in `data/entries/` with the
-entry skeleton already in the box, from `data/entry-template.json`, and gives the file a name of
-its own, like `entry-2026-12-30-7k2m.json`, so two people never land on the same path. Renaming it
-to something readable is optional.
+**Add a link** on the board opens the form: one box for the link and four buttons for the
+category. Pressing submit sends you to GitHub's own new-issue screen with the link and the category
+already in it, and pressing submit there is the whole submission. `.github/workflows/submit.yml`
+reads the page once, writes the entry file and opens a pull request with your handle on it, so
+there is no file name to choose and no fields to fill in.
 
-What GitHub does next depends on your access, and it decides rather than we do. With write access
-to the repository the editor saves straight to `main`, which is the owner's path and a commit rather
-than a pull request. Without it GitHub forks the repository and opens a pull request for you, and
-the review and the checks happen there. That is the path almost everyone takes.
+Writing the file by hand is the short alternative, for anything the form cannot say. The adding
+section of the guide links GitHub's new-file page in `data/entries/` with the entry skeleton
+already in the box, from `data/entry-template.json`, and gives the file a name of its own, like
+`entry-2026-12-30-7k2m.json`, so two people never land on the same path. Renaming it to something
+readable is optional.
+
+What GitHub does next with a hand-written file depends on your access, and it decides rather than
+we do. With write access to the repository the editor saves straight to `main`, which is the owner's
+path and a commit rather than a pull request. Without it GitHub forks the repository and opens a
+pull request for you, and the review and the checks happen there. That is the path almost everyone
+takes.
 
 A profile in `data/people/` is optional. An entry that names a handle with no profile still builds:
 the person appears on the board under their handle until they write one.
 
-1. Add `data/entries/<slug>.json` in the shape the guide page shows. The slug is the file name.
+1. Add the entry: the form does it, or `data/entries/<slug>.json` in the shape the guide page
+   shows. The slug is the file name.
 2. A profile is optional: `data/people/<handle>.json` adds a real name, a sentence about them and
    their own links. Without one the entry appears under the handle it names. Nothing needs adding
-   for the card's image and icon: those are read from the page the entry links to, once, when the
-   entry lands.
+   for the card's image and icon: a submission reads them with the rest of the page, and a
+   hand-written entry has them read once, when it lands.
 3. `npm run check` runs on the change: the entry has to pass every rule in `tools/lib/board.js`, and
    the site has to build. A pull request shows that as the checks on it.
 
-A sales link, a referral link, or a link with no description is closed rather than merged.
+A sales link, a referral link, or a page nobody can open without an account is closed rather than
+merged.
 
 ## Adding a contributor
 
