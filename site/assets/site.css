@@ -180,9 +180,6 @@ h3 {
   font-size: 0.8125rem;
   line-height: 1.4;
   color: var(--quiet);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .entry .meta {
@@ -190,51 +187,6 @@ h3 {
   color: var(--quiet);
   font-size: 0.6875rem;
   line-height: 1.4;
-}
-
-/* A description longer than one line is a `details` whose `summary` is the text itself: closed it
-   is the same single line, open it is the whole sentence in place. No script is involved, nothing
-   is written twice, and the browser gives the summary the keyboard and the expanded state. The
-   caret sits at the end of the line and the padding keeps the text off it. */
-.entry details.long > summary.description {
-  position: relative;
-  display: block;
-  padding-right: 1rem;
-  cursor: pointer;
-  list-style: none;
-}
-
-.entry details.long > summary.description::-webkit-details-marker {
-  display: none;
-}
-
-.entry details.long > summary.description::marker {
-  content: "";
-}
-
-.entry details.long > summary.description::after {
-  content: "\25BE";
-  position: absolute;
-  right: 0;
-  top: 0;
-  color: var(--accent);
-}
-
-.entry details.long > summary.description:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-/* Open, the same line stops being one line. The row grows by the text it reveals and by nothing
-   else: the padding, the font and the line height are the ones the closed row already has. */
-.entry details.long[open] > summary.description {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-}
-
-.entry details.long[open] > summary.description::after {
-  content: "\25B4";
 }
 
 /* The card's icon comes from the page the entry links to, loaded from the page's own address and
