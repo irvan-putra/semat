@@ -4,9 +4,16 @@
 // same problem one step later, so the name is made here, when the page loads and again on every
 // press: the day it was started, and four random characters.
 //
+// Four random characters rather than a model, which is where Irvan first reached: "rather than
+// refuse, let's throw a very tiny model inside the build to loop the name until it is no more
+// duplicate, then commit it". The job is only to not collide, and 36^4 names against a directory
+// of a few hundred entries does that with no download, no key and no wait. The rare collision is
+// not a refusal either: the repair after the merge gives the entry that lost its file a name of
+// its own, so the cost is a rename rather than a lost entry.
+//
 // The pull request template says the name may be changed to something readable, and that changing
-// it is optional. Two entries pointing at the same link are refused by the build however the files
-// are named, which is the rule a rename cannot get around.
+// it is optional. Two entries pointing at the same link are both kept, and the check on the pull
+// request names the pair without failing it.
 (function (global) {
   "use strict";
 
