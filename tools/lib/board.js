@@ -195,7 +195,6 @@ function checkPeople(people, problems) {
  * @param {string[]} problems
  */
 function checkEntries(entries, categorySlugs, problems) {
-  const urls = [];
   for (const entry of entries) {
     const label = `data/entries/${entry.slug}.json`;
     checkKeys(entry, ENTRY_KEYS, label, problems);
@@ -212,9 +211,6 @@ function checkEntries(entries, categorySlugs, problems) {
     }
     if (!isHttpsUrl(entry.url))
       problems.push(`${label}: "url" is not an https address`);
-    if (urls.includes(entry.url))
-      problems.push(`${label}: this link is already on the board`);
-    urls.push(entry.url);
     if (!categorySlugs.includes(entry.category)) {
       problems.push(
         `${label}: "${entry.category}" is not a category in data/categories.json`,

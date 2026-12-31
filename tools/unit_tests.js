@@ -10,6 +10,8 @@ const { test } = require("node:test");
 const ROOT = path.join(__dirname, "..");
 const addEntry = require("./lib/add-entry");
 const board = require("./lib/board");
+const repair = require("./lib/repair");
+const repairCli = require("./repair_entries");
 const checks = require("./lib/checks");
 const pages = require("./lib/pages");
 const cli = require("./lib/cli");
@@ -180,20 +182,380 @@ test("a bad entry is reported field by field", () => {
   ]);
 });
 
-test("the same link twice is refused", () => {
-  const problems = board.validate(
-    boardOf({
-      entries: [
-        { slug: "first", ...entry() },
-        { slug: "second", ...entry() },
-      ],
-    }),
-  );
-  assert.deepEqual(problems, [
-    "data/entries/second.json: this link is already on the board",
+test("two entries naming the same link are two entries, and neither is refused", async () => {
+  const root = boardDir({
+    entries: [
+      { slug: "first", ...entry() },
+      { slug: "second", ...entry({ added: "2026-12-31" }) },
+    ],
+  });
+  assert.deepEqual(board.validate(board.loadBoard(root)), []);
+  const repaired = await repair.repairNames({
+    root,
+    fetchPage: async () => null,
+    write: true,
+  });
+  assert.deepEqual(repaired.renames, []);
+  assert.deepEqual(repaired.duplicates, [
+    {
+      file: "data/entries/second.json",
+      why: "names the same link as data/entries/first.json",
+    },
+  ]);
+  assert.deepEqual(fs.readdirSync(path.join(root, "data", "entries")).sort(), [
+    "first.json",
+    "second.json",
+  ]);
+
+  const sameDay = boardDir({
+    entries: [
+      { slug: "alpha", ...entry() },
+      { slug: "beta", ...entry() },
+    ],
+  });
+  const tied = await repair.repairNames({
+    root: sameDay,
+    fetchPage: async () => null,
+    write: false,
+  });
+  assert.deepEqual(tied.duplicates, [
+    {
+      file: "data/entries/beta.json",
+      why: "names the same link as data/entries/alpha.json",
+    },
   ]);
 });
 
+test("a name is a title in lowercase, and a taken name gets a number", () => {
+  assert.equal(
+    repair.slugify("Build Club Indonesia links!", "x"),
+    "build-club-indonesia-links",
+  );
+  assert.equal(repair.slugify("!!!", "entry-1"), "entry-1");
+  assert.equal(repair.slugify("a".repeat(60), "x"), "a".repeat(40));
+  assert.equal(repair.freeName("a", new Set()), "a");
+  assert.equal(repair.freeName("a", new Set(["a", "a-2"])), "a-3");
+});
+
+test("an entry a pull request overwrote comes back under a name of its own", async () => {
+  const root = boardDir({ entries: [{ slug: "kept", ...entry() }] });
+  const previous = JSON.stringify(
+    entry({ title: "The one that was there", url: "https://example.org/old" }),
+  );
+  const asked = [];
+  const git = (args) => {
+    asked.push(args.join(" "));
+    return args[0] === "diff"
+      ? "M\tdata/entries/kept.json\nA\tdata/entries/new.json\n"
+      : previous;
+  };
+  const repaired = await repair.repairNames({
+    root,
+    before: "abc123",
+    git,
+    fetchPage: async () => null,
+    write: true,
+  });
+  assert.deepEqual(repaired.renames, [
+    {
+      from: "data/entries/kept.json",
+      to: `data/entries${path.sep}the-one-that-was-there.json`,
+      why: "was overwritten by a pull request that reused its name",
+    },
+  ]);
+  assert.equal(
+    fs.readFileSync(
+      path.join(root, "data", "entries", "the-one-that-was-there.json"),
+      "utf8",
+    ),
+    previous,
+  );
+  assert.deepEqual(asked, [
+    "diff --name-status abc123 HEAD -- data/entries",
+    "show abc123:data/entries/kept.json",
+  ]);
+});
+
+test("without --write the repair says what it would do and changes nothing", async () => {
+  const root = boardDir({
+    entries: [
+      { slug: "first", ...entry() },
+      { slug: "second", ...entry({ added: "2026-12-31" }) },
+    ],
+  });
+  const repaired = await repair.repairNames({
+    root,
+    fetchPage: async () => null,
+    write: false,
+  });
+  assert.equal(repaired.duplicates.length, 1);
+  assert.deepEqual(fs.readdirSync(path.join(root, "data", "entries")).sort(), [
+    "first.json",
+    "second.json",
+  ]);
+});
+
+// A board whose one entry still carries the template's placeholders, and a page for it to read.
+function placeholderBoard() {
+  const root = tempDir();
+  const data = boardOf({
+    entries: [
+      {
+        slug: "a-link",
+        url: "https://example.org/a",
+        title: "A few words on what it is",
+        description:
+          "One or two sentences: what it is, and why someone here would open it.",
+        category: "tools",
+        uploader: "eka",
+        added: "2026-12-30",
+      },
+    ],
+  });
+  writeJson(path.join(root, "data", "categories.json"), data.categories);
+  for (const item of data.people) {
+    const { handle, ...rest } = item;
+    writeJson(path.join(root, "data", "people", `${handle}.json`), rest);
+  }
+  for (const item of data.entries) {
+    const { slug, ...rest } = item;
+    writeJson(path.join(root, "data", "entries", `${slug}.json`), rest);
+  }
+  writeJson(path.join(root, "package.json"), {
+    repository: { url: "https://github.com/irvan-putra/semat.git" },
+  });
+  fs.mkdirSync(path.join(root, "data"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "data", "entry-template.json"),
+    JSON.stringify(
+      {
+        url: "https://PASTE-THE-LINK-HERE",
+        title: "A few words on what it is",
+        description:
+          "One or two sentences: what it is, and why someone here would open it.",
+      },
+      null,
+      2,
+    ),
+  );
+  return root;
+}
+
+test("a page with a title and a description fills both placeholders", async () => {
+  const root = placeholderBoard();
+  const page = await repair.fillPlaceholders({
+    root,
+    fetchPage: async () =>
+      '<title>A &amp; B</title><meta name="description" content="Short one">',
+    write: true,
+  });
+  assert.deepEqual(page, [
+    {
+      file: "a-link.json",
+      why: "title and description taken from the page",
+      wrote: true,
+    },
+  ]);
+  const written = JSON.parse(
+    fs.readFileSync(path.join(root, "data", "entries", "a-link.json"), "utf8"),
+  );
+  assert.equal(written.title, "A & B");
+  assert.equal(written.description, "Short one");
+  assert.equal(written.uploader, "eka");
+});
+
+test("an entry that carries one placeholder is fetched for the other", async () => {
+  const root = placeholderBoard();
+  const file = path.join(root, "data", "entries", "a-link.json");
+  const entryNow = JSON.parse(fs.readFileSync(file, "utf8"));
+  entryNow.title = "A title somebody wrote";
+  fs.writeFileSync(file, JSON.stringify(entryNow));
+
+  const filled = await repair.fillPlaceholders({
+    root,
+    fetchPage: async () =>
+      '<title>From the page</title><meta name="description" content="And a description">',
+    write: true,
+  });
+  assert.deepEqual(filled, [
+    {
+      file: "a-link.json",
+      why: "title and description taken from the page",
+      wrote: true,
+    },
+  ]);
+  const written = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(written.title, "A title somebody wrote");
+  assert.equal(written.description, "And a description");
+});
+
+test("a diff line that names no path is skipped, not renamed", async () => {
+  const root = boardDir({ entries: [{ slug: "kept", ...entry() }] });
+  const repaired = await repair.repairNames({
+    root,
+    before: "abc123",
+    git: (args) => (args[0] === "diff" ? "M\n" : "{}"),
+    fetchPage: async () => null,
+    write: true,
+  });
+  assert.deepEqual(repaired.renames, []);
+});
+
+test("a page with a title and no description fills the title and leaves the other placeholder", async () => {
+  const root = placeholderBoard();
+  const page = await repair.fillPlaceholders({
+    root,
+    fetchPage: async () => "<title>Only a title</title>",
+    write: true,
+  });
+  assert.equal(page.length, 1);
+  const written = JSON.parse(
+    fs.readFileSync(path.join(root, "data", "entries", "a-link.json"), "utf8"),
+  );
+  assert.equal(written.title, "Only a title");
+  assert.equal(
+    written.description,
+    "One or two sentences: what it is, and why someone here would open it.",
+  );
+});
+
+test("a page that cannot be read leaves the placeholders and says so", async () => {
+  const root = placeholderBoard();
+  const page = await repair.fillPlaceholders({
+    root,
+    fetchPage: async () => null,
+    write: true,
+  });
+  assert.deepEqual(page, [
+    {
+      file: "a-link.json",
+      why: "the page could not be read, so the placeholders stay",
+    },
+  ]);
+  const written = JSON.parse(
+    fs.readFileSync(path.join(root, "data", "entries", "a-link.json"), "utf8"),
+  );
+  assert.equal(written.title, "A few words on what it is");
+});
+
+test("a page with neither tag leaves the placeholders", async () => {
+  const root = placeholderBoard();
+  const page = await repair.fillPlaceholders({
+    root,
+    fetchPage: async () => "<p>no head at all</p>",
+    write: true,
+  });
+  assert.deepEqual(page, [
+    { file: "a-link.json", why: "the page gave no title or description" },
+  ]);
+});
+
+test("an entry somebody wrote is never fetched, let alone overwritten", async () => {
+  let asked = 0;
+  const filled = await repair.fillPlaceholders({
+    root: boardDir(),
+    fetchPage: async () => {
+      asked += 1;
+      return "<title>Not this</title>";
+    },
+    write: true,
+  });
+  assert.deepEqual(filled, []);
+  assert.equal(asked, 0);
+});
+
+test("a page's description is also read from og:description, and entities are decoded", () => {
+  assert.deepEqual(
+    repair.parsePage(
+      '<title> T </title><meta property="og:description" content="From og">',
+    ),
+    { title: "T", description: "From og" },
+  );
+  assert.deepEqual(
+    repair.parsePage(
+      '<title>B &lt;i&gt;</title><meta content="Second" name="description">',
+    ),
+    { title: "B <i>", description: "Second" },
+  );
+  assert.deepEqual(repair.parsePage("<p>nothing</p>"), {
+    title: "",
+    description: "",
+  });
+  assert.deepEqual(
+    repair.parsePage(
+      '<title>A &amp; B &bogus; C</title><meta name="description" content="d">',
+    ),
+    { title: "A & B &bogus; C", description: "d" },
+  );
+});
+
+test("the repair command reads its arguments, and says what it changed", async () => {
+  const root = placeholderBoard();
+  const said = [];
+  const out = { log: (line) => said.push(line) };
+  const changes = await repairCli.main({
+    argv: ["--write"],
+    root,
+    out,
+    git: () => "",
+    fetchPage: async () => "<title>From the page</title>",
+  });
+  assert.equal(changes, 1);
+  assert.ok(
+    said.includes("a-link.json: title and description taken from the page"),
+  );
+  assert.ok(said.includes("1 change(s), 0 duplicate link(s)"));
+
+  const dry = [];
+  assert.equal(
+    await repairCli.main({
+      argv: ["--before", "0".repeat(40)],
+      root,
+      out: { log: (line) => dry.push(line) },
+      git: () => "",
+      fetchPage: async () => null,
+    }),
+    0,
+  );
+  assert.ok(
+    dry.includes(
+      "0 change(s) (nothing written: pass --write), 0 duplicate link(s)",
+    ),
+  );
+});
+
+test("one page is fetched once, and a page that refuses the request is null", async () => {
+  const http = require("node:http");
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end("<title>Served here</title>");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  assert.equal(
+    await repairCli.fetchPage(`http://127.0.0.1:${port}/`),
+    "<title>Served here</title>",
+  );
+  await new Promise((resolve) => server.close(resolve));
+  assert.equal(await repairCli.fetchPage(`http://127.0.0.1:${port}/`), null);
+  assert.equal(await repairCli.fetchPage("http://127.0.0.1:1/"), null);
+});
+
+test("a page that answers with an error is null, not its error page", async () => {
+  const http = require("node:http");
+  const server = http.createServer((request, response) => {
+    response.writeHead(404, { "content-type": "text/html" });
+    response.end("<title>Not found</title>");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  assert.equal(await repairCli.fetchPage(`http://127.0.0.1:${port}/`), null);
+  await new Promise((resolve) => server.close(resolve));
+});
+
+test("the git reader asks git, in this repository", () => {
+  assert.match(repairCli.git(["rev-parse", "HEAD"]), /^[0-9a-f]{40}\n$/);
+});
 test("a bad person is reported field by field", () => {
   const problems = board.validate(
     boardOf({
@@ -902,8 +1264,67 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.ok(said.includes("index.html: gone/ does not resolve"));
 });
 
-test("the three command files run a process of their own", () => {
-  for (const name of ["build_site.js", "check_entries.js", "check_links.js"]) {
+test("the repair command names what it put back and which link is duplicated", async () => {
+  const root = boardDir({ entries: [{ slug: "kept", ...entry() }] });
+  const previous = JSON.stringify(
+    entry({ title: "The one that was there", url: "https://example.org/old" }),
+  );
+  const said = [];
+  const git = (args) =>
+    args[0] === "diff" ? "M\tdata/entries/kept.json\n" : previous;
+  assert.equal(
+    await repairCli.main({
+      argv: ["--before", "abc123"],
+      root,
+      out: { log: (line) => said.push(line) },
+      git,
+      fetchPage: async () => null,
+    }),
+    1,
+  );
+  assert.ok(
+    said.some((line) =>
+      line.startsWith(
+        `data/entries/kept.json -> data/entries${path.sep}the-one-that-was-there.json: was overwritten`,
+      ),
+    ),
+    said.join("\n"),
+  );
+
+  const twice = boardDir({
+    entries: [
+      { slug: "first", ...entry() },
+      { slug: "second", ...entry({ added: "2026-12-31" }) },
+    ],
+  });
+  const noted = [];
+  await repairCli.main({
+    argv: [],
+    root: twice,
+    out: { log: (line) => noted.push(line) },
+    git: () => "",
+    fetchPage: async () => null,
+  });
+  assert.ok(
+    noted.includes(
+      "data/entries/second.json: names the same link as data/entries/first.json, and both stay on the board",
+    ),
+    noted.join("\n"),
+  );
+  assert.ok(
+    noted.includes(
+      "0 change(s) (nothing written: pass --write), 1 duplicate link(s)",
+    ),
+  );
+});
+
+test("the four command files run a process of their own", () => {
+  for (const name of [
+    "build_site.js",
+    "check_entries.js",
+    "check_links.js",
+    "repair_entries.js",
+  ]) {
     const run = spawnSync(process.execPath, [path.join(ROOT, "tools", name)], {
       env: process.env,
     });

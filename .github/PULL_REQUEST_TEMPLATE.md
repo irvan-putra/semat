@@ -17,7 +17,7 @@ The check on this pull request names the file and the field for anything that is
 
 - A shop, referral or affiliate link, or anything whose point is to sell something.
 - A link with no description, or one nobody can open without an account.
-- A duplicate: the same link is already on the board. The build refuses it however the two files are named, and says which two.
+- A duplicate: the same link is already on the board. Both entries stay, and the repair names the pair for a maintainer to look at, so the second one needs a reason to be here.
 
 ## A profile, if you want one
 

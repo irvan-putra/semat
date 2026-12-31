@@ -1,0 +1,50 @@
+name: repair entries
+
+# Runs after a merge on main, never on a pull request. Two things it does, and both leave what a
+# person wrote alone: an entry that overwrote another one gets a name of its own, and an entry still
+# carrying the template's placeholders takes its title and description from the page it links to,
+# once. It commits what it changed, so nobody is asked to fix a collision or a missing description
+# by hand.
+#
+# After the merge is the safe point. A workflow that wrote to a contributor's pull request branch
+# would need pull_request_target, which hands a fork's code a token that can write, and this family
+# of repositories does not use it. Here there is no fork branch to write to and no elevated token.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repair-entries
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          # The repair reads the commit before this one, to see which entries a push overwrote, so it
+          # needs the history behind the push rather than the push alone.
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Repair what collided, and fill what the page says
+        run: node tools/repair_entries.js --before "${{ github.event.before }}" --write
+      - name: Commit the repair
+        run: |
+          set -eu
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "nothing to repair"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/entries
+          git commit -m "chore: repair the entries that collided, and fill what the page says (#12)"
+          git push
