@@ -270,10 +270,16 @@ h3 {
   letter-spacing: 0.06em;
 }
 
+/* The button is a plus, and the plus is smaller than the word it replaced, so the box keeps the
+   size a thumb can hit rather than shrinking with the glyph. */
 .tally .button {
   margin: 0;
-  padding: 0.2rem 0.5rem;
-  font-size: 0.75rem;
+  min-width: 2.625rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
 }
 
 .feedback {
