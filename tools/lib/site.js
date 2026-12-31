@@ -18,6 +18,7 @@ function pageFiles(board, addEntryUrl) {
     { file: "index.html", html: pages.indexPage(board, addEntryUrl) },
     { file: "c/index.html", html: pages.categoriesPage(board, addEntryUrl) },
     { file: "p/index.html", html: pages.peoplePage(board, addEntryUrl) },
+    { file: "g/index.html", html: pages.guidePage(board, addEntryUrl) },
     ...board.categories.map((category) => ({
       file: `c/${category.slug}/index.html`,
       html: pages.categoryPage(board, category, addEntryUrl),

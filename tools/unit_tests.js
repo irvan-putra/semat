@@ -85,6 +85,7 @@ function boardDir(overrides) {
     "counts.js",
     "add-entry.js",
     "images.js",
+    "copy.js",
   ]) {
     fs.writeFileSync(
       path.join(root, "site", "assets", name),
@@ -1552,6 +1553,7 @@ test("every page the board has is in the list", () => {
     "index.html",
     "c/index.html",
     "p/index.html",
+    "g/index.html",
     "c/tools/index.html",
     "c/reading/index.html",
     "p/eka/index.html",
@@ -1563,7 +1565,7 @@ test("the build writes every page and copies the assets", () => {
   const root = boardDir();
   const outDir = path.join(root, "_site");
   const result = site.buildSite({ root, outDir });
-  assert.deepEqual(result, { assets: 5, pages: 7 });
+  assert.deepEqual(result, { assets: 6, pages: 8 });
   assert.ok(fs.existsSync(path.join(outDir, "e", "an-entry", "index.html")));
   assert.ok(fs.existsSync(path.join(outDir, "assets", "site.css")));
 });
@@ -1780,6 +1782,132 @@ function loadInBrowser(file, doc, fetcher) {
     delete global.document;
   }
 }
+
+test("the guide page states the fields, the categories and a prompt to copy", () => {
+  const board = boardOf({
+    categories: [
+      {
+        slug: "tools",
+        name: "Tools",
+        description: "apps, libraries, services",
+      },
+      {
+        slug: "reading",
+        name: "Reading",
+        description: "articles, papers, write-ups",
+      },
+      {
+        slug: "events",
+        name: "Events",
+        description: "meetups, talks, showcases",
+      },
+      {
+        slug: "community",
+        name: "Community",
+        description: "groups, fellows, strangers",
+      },
+    ],
+  });
+  const html = pages.guidePage(board, "https://example.org/new");
+  for (const slug of ["tools", "reading", "events", "community"]) {
+    assert.match(html, new RegExp(`<code>${slug}</code>`));
+  }
+  assert.match(html, /data-copy="prompt-block"/);
+  assert.match(html, /<pre id="prompt-block" tabindex="0">/);
+  assert.match(html, /One link is one file/);
+  assert.match(html, /There is no date field/);
+  assert.match(html, /data-add-entry/);
+  assert.match(
+    pages.indexPage(board, "https://example.org/new"),
+    /<a href="g\/">What an entry is<\/a>/,
+  );
+});
+
+test("the copy button puts the prompt on the clipboard, and selects it when it cannot", async () => {
+  loadInBrowser(path.join(ROOT, "site", "assets", "copy.js"), null);
+  const written = [];
+  const clicks = [];
+  const button = {
+    textContent: "Copy",
+    getAttribute: () => "prompt-block",
+    addEventListener: (event, handler) => clicks.push({ event, handler }),
+  };
+  const block = { textContent: "the prompt" };
+  const doc = {
+    querySelectorAll: () => [button],
+    getElementById: (id) => (id === "prompt-block" ? block : null),
+  };
+
+  global.sematCopy.wire(doc, {
+    writeText: (text) => {
+      written.push(text);
+      return Promise.resolve();
+    },
+  });
+  clicks[0].handler();
+  await Promise.resolve();
+  assert.deepEqual(written, ["the prompt"]);
+  assert.equal(button.textContent, "Copied");
+
+  // A browser that refuses the clipboard, or has none, gets the text selected instead.
+  const selected = [];
+  const range = { selectNodeContents: (node) => selected.push(node) };
+  doc.createRange = () => range;
+  const before = global.getSelection;
+  global.getSelection = () => ({
+    removeAllRanges: () => selected.push("cleared"),
+    addRange: (added) => selected.push(added),
+  });
+  try {
+    global.sematCopy.wire(doc, {
+      writeText: () => Promise.reject(new Error("no")),
+    });
+    clicks[1].handler();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(button.textContent, "Select the text above");
+    assert.equal(selected[2], range);
+
+    global.sematCopy.wire(doc, null);
+    clicks[2].handler();
+    assert.equal(selected.length, 6);
+
+    global.getSelection = () => null;
+    global.sematCopy.wire(doc, undefined);
+    clicks[3].handler();
+
+    global.getSelection = undefined;
+    global.sematCopy.wire(doc, undefined);
+    clicks[3].handler();
+
+    delete doc.createRange;
+    global.sematCopy.wire(doc, undefined);
+    clicks[4].handler();
+
+    // A button whose block is not on the page does nothing at all.
+    doc.getElementById = () => null;
+    global.sematCopy.wire(doc, { writeText: () => Promise.resolve() });
+    clicks[5].handler();
+    assert.equal(button.textContent, "Select the text above");
+  } finally {
+    global.getSelection = before;
+    delete global.getSelection;
+  }
+});
+
+test("the copy script does nothing on a page with no document", () => {
+  loadInBrowser(path.join(ROOT, "site", "assets", "copy.js"), null);
+  global.sematCopy.wire(null, undefined);
+  // A page with no such button is wired to nothing, and that is not an error.
+  global.sematCopy.wire({ querySelectorAll: () => [] }, undefined);
+  // In a browser the script finds the document on `window`, so that path is loaded once too.
+  global.window = globalThis;
+  try {
+    loadInBrowser(path.join(ROOT, "site", "assets", "copy.js"), null);
+  } finally {
+    delete global.window;
+  }
+});
 
 test("the button's file name is the day plus four random characters", () => {
   loadInBrowser(path.join(ROOT, "site", "assets", "add-entry.js"), null);
@@ -2038,8 +2166,8 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runLinks(paths, out), 0);
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
-    "build: 7 pages and 5 assets in _site/",
-    "links: 71 local links in 7 pages, 0 problem(s)",
+    "build: 8 pages and 6 assets in _site/",
+    "links: 89 local links in 8 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 
