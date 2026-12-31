@@ -120,17 +120,18 @@ function entryItem(entry, board, base) {
   const thumb =
     entry.image === undefined
       ? ""
-      : `<img class="thumb" src="${escapeHtml(entry.image)}" alt="" loading="lazy" data-drop-if-broken>
-`;
+      : `<img class="thumb" src="${escapeHtml(entry.image)}" alt="" loading="lazy" data-drop-if-broken>`;
   const icon =
     entry.favicon === undefined
       ? ""
       : `<img class="favicon" src="${escapeHtml(entry.favicon)}" alt="" width="16" height="16" data-drop-if-broken> `;
   const domain = new URL(entry.url).hostname.replace(/^www\./, "");
-  return `<li class="entry">
-${thumb}<h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a>${pin}</h3>
+  return `<li class="entry entry-card">
+${thumb}<div class="entry-text">
+<h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a>${pin}</h3>
 <p class="description">${escapeHtml(entry.description)}</p>
 <p class="meta">${icon}<span class="domain">${escapeHtml(domain)}</span> · <a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <a href="${base}c/${category.slug}/">${escapeHtml(category.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}e/${entry.slug}/">feedback</a></p>
+</div>
 </li>`;
 }
 
