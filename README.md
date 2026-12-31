@@ -166,7 +166,6 @@ names.
 One line per open item, each pointing at the issue that carries it: what it says, what done looks
 like, and what is still open to decide.
 
-- [#2 Report an entry's link when it stops working, weekly and never on a push](https://github.com/irvan-putra/semat/issues/2)
 - [#3 Turn a pasted chat message into an entry file](https://github.com/irvan-putra/semat/issues/3)
 - [#4 Publish the whole board as one JSON file](https://github.com/irvan-putra/semat/issues/4)
 - [#5 Narrow the board by typing in it](https://github.com/irvan-putra/semat/issues/5)
