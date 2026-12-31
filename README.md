@@ -21,8 +21,13 @@ closed instead of merged.
    opens GitHub's new-file page with `data/entry-template.json` already in the box, so the shape is
    there and the only work is the fields. The slug is the file name in lowercase letters, digits
    and dashes.
-2. Fill in the link, a title, one or two sentences on what it is, the category, your handle, and
-   the date. `pinned` is only for the entry that matters most this week.
+2. Fill in the link, a title, one or two sentences on what it is, the category and your handle.
+   `pinned` is only for the entry that matters most this week. There is no date to fill in: the
+   board dates an entry from the commit that added its file, so a later edit does not move it.
+   The category line carries a note naming the other categories; the loader reads past a trailing
+   `//` note on a line before parsing, so the file still loads, and a `//` inside a value is text
+   and is left alone. A handle has to look like a GitHub one: letters, digits and single hyphens,
+   not at either end, 39 characters at most.
 3. Open the pull request. `npm run check` runs on it: the entry has to pass the rules in
    `tools/lib/board.js` before the board will build.
 

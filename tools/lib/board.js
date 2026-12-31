@@ -7,6 +7,7 @@
 // pull request's author needs to know which file to fix.
 "use strict";
 
+const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
@@ -25,14 +26,7 @@ const ENTRY_KEYS = [
   "uploader",
   "url",
 ];
-const ENTRY_REQUIRED = [
-  "added",
-  "category",
-  "description",
-  "title",
-  "uploader",
-  "url",
-];
+const ENTRY_REQUIRED = ["category", "description", "title", "uploader", "url"];
 const PERSON_KEYS = ["bio", "handle", "links", "name"];
 const PERSON_REQUIRED = ["bio", "name"];
 const CATEGORY_KEYS = ["description", "name", "slug"];
@@ -45,11 +39,73 @@ const PEOPLE_DIR = path.join("data", "people");
 const MERGES_FILE = path.join("data", "merges.json");
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// A GitHub handle as GitHub writes it: letters, digits and single hyphens, never at either end,
+// 39 characters at most. The format only: whether the account exists is not this board's call and
+// would be a network request inside a check.
+const GITHUB_HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The text of a file with any trailing "// ..." note taken off each line. JSON has no comments,
+ * and a template that names the other categories on the category line is worth more than a
+ * comment-free file; so the loader reads the note and the parser never sees it. A "//" inside a
+ * string is text, not a note, and is left alone.
+ * @param {string} text
+ */
+function withoutNotes(text) {
+  return String(text)
+    .split("\n")
+    .map((line) => {
+      let inString = false;
+      let escaped = false;
+      for (let at = 0; at < line.length; at += 1) {
+        const character = line[at];
+        if (escaped) {
+          escaped = false;
+        } else if (character === "\\") {
+          escaped = true;
+        } else if (character === '"') {
+          inString = !inString;
+        } else if (!inString && character === "/" && line[at + 1] === "/") {
+          return line.slice(0, at);
+        }
+      }
+      return line;
+    })
+    .join("\n");
+}
 
 /** @param {string} file */
 function readJson(file) {
-  return JSON.parse(fs.readFileSync(file, "utf8"));
+  return JSON.parse(withoutNotes(fs.readFileSync(file, "utf8")));
+}
+
+/**
+ * The date the entry was added, from the commit that added its file. The oldest commit that
+ * touches the file is the fallback, and a clone without the history answers nothing rather than a
+ * wrong date: the check says so by name.
+ * @param {string} root
+ * @param {string} file path from the root, as git wants it
+ */
+function addedDate(root, file) {
+  const runs = [
+    ["log", "--diff-filter=A", "--follow", "--format=%as", "--", file],
+    ["log", "--follow", "--format=%as", "--", file],
+  ];
+  for (const args of runs) {
+    let said = "";
+    try {
+      said = execFileSync("git", ["-C", root, ...args], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      });
+    } catch {
+      return undefined;
+    }
+    const dates = said.split("\n").filter((line) => line.trim() !== "");
+    if (dates.length > 0) return dates[dates.length - 1].trim();
+  }
+  return undefined;
 }
 
 /** @param {string} dir */
@@ -85,14 +141,22 @@ function loadBoard(root) {
       handle: path.basename(name, ".json"),
       ...readJson(path.join(peopleDir, name)),
     })),
-    entries: jsonFiles(entriesDir).map((name) => ({
-      slug: path.basename(name, ".json"),
-      ...readJson(path.join(entriesDir, name)),
-      // The file name, kept after the spread so a file cannot claim a slug of its own: the
-      // entry's page is at its file's name, and a second file for the same link is how the
-      // board came to show one link twice.
-      fileSlug: path.basename(name, ".json"),
-    })),
+    entries: jsonFiles(entriesDir).map((name) => {
+      const file = readJson(path.join(entriesDir, name));
+      const added =
+        file.added === undefined
+          ? addedDate(root, path.join(ENTRIES_DIR, name))
+          : file.added;
+      return {
+        slug: path.basename(name, ".json"),
+        ...file,
+        added,
+        // The file name, kept after the spread so a file cannot claim a slug of its own: the
+        // entry's page is at its file's name, and a second file for the same link is how the
+        // board came to show one link twice.
+        fileSlug: path.basename(name, ".json"),
+      };
+    }),
   };
 }
 
@@ -290,8 +354,18 @@ function checkEntries(entries, categorySlugs, problems) {
         `${label}: "${entry.category}" is not a category in data/categories.json`,
       );
     }
-    if (!isDate(entry.added))
+    if (entry.added === undefined) {
+      problems.push(
+        `${label}: no date, and the commit that added this file is not in this clone; a checkout without the history cannot date an entry`,
+      );
+    } else if (!isDate(entry.added)) {
       problems.push(`${label}: "added" is a date, as 2026-12-30`);
+    }
+    if (!GITHUB_HANDLE.test(String(entry.uploader))) {
+      problems.push(
+        `${label}: "uploader" is a GitHub handle: letters, digits and single hyphens, not at either end, 39 at most`,
+      );
+    }
     if (entry.pinned !== undefined && typeof entry.pinned !== "boolean") {
       problems.push(`${label}: "pinned" is true or false`);
     }
@@ -439,5 +513,6 @@ module.exports = {
   isDate,
   isHttpsUrl,
   loadBoard,
+  withoutNotes,
   validate,
 };

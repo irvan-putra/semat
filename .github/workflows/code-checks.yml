@@ -25,6 +25,10 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v6
+        with:
+          # An entry's date is the commit that added its file, so the build and the checks need
+          # the history and not the last commit alone.
+          fetch-depth: 0
       - name: Install the pinned toolchain
         uses: jdx/mise-action@v2
       - name: Install dev tools
