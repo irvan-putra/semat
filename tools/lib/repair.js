@@ -275,7 +275,10 @@ async function fillFromPage(options) {
       ...(options.write === true ? { wrote: true } : {}),
     });
   }
-  return { filled, left: waiting.length - limit < 0 ? 0 : waiting.length - limit };
+  return {
+    filled,
+    left: waiting.length - limit < 0 ? 0 : waiting.length - limit,
+  };
 }
 
 /**
