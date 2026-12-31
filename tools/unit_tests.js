@@ -892,7 +892,7 @@ test("the header carries the three counts and the button, and a count is plain o
   assert.match(head, /<span class="here">1 link<\/span>/);
   assert.match(head, /<a href="c\/">2 categories<\/a>/);
   assert.match(head, /<a href="p\/">1 person<\/a>/);
-  assert.match(head, /class="button"[^>]*data-add-entry>Add an entry/);
+  assert.match(head, /class="button"[^>]*aria-label="Add an entry">Add<\/a>/);
 
   const categories = pages.categoriesPage(data, "https://example.org/new");
   const categoriesHead = categories.slice(
@@ -923,7 +923,7 @@ test("every page carries the button when the url is known, and the counts alone 
     pages.personPage(data, data.people[0], url),
     pages.entryPage(data, data.entries[0], url),
   ]) {
-    assert.match(page, /data-add-entry>Add an entry/);
+    assert.match(page, /aria-label="Add an entry">Add<\/a>/);
   }
   const withoutUrl = pages.categoriesPage(data);
   assert.match(withoutUrl, /<div class="tally">/);
@@ -1386,7 +1386,7 @@ test("an entry naming someone with no profile still has a page, under their hand
 
 test("the board page carries the button that starts an entry", () => {
   const html = pages.indexPage(boardOf(), "https://example.org/new?x=1");
-  assert.match(html, /Add an entry/);
+  assert.match(html, /aria-label="Add an entry">Add<\/a>/);
   assert.match(html, /href="https:\/\/example.org\/new\?x=1"/);
 });
 
