@@ -232,7 +232,7 @@ function counterLine(slug) {
  * @param {string} url the new-file page, skeleton and file name already in it
  */
 function addEntryButton(url) {
-  return `<a class="button" href="${escapeHtml(url)}" data-add-entry>Add an entry</a>`;
+  return `<a class="button" href="${escapeHtml(url)}" data-add-entry aria-label="Add an entry">Add</a>`;
 }
 
 /**
