@@ -286,7 +286,8 @@ function categoriesPage(board, addEntryUrl) {
     body: `<h1>Categories</h1>
 <ul class="entries">
 ${rows}
-</ul>`,
+</ul>
+${feedbackBox("the categories list")}`,
   });
 }
 
@@ -315,7 +316,8 @@ ${person.bio === "" ? "" : `<p class="description">${escapeHtml(person.bio)}</p>
     body: `<h1>People</h1>
 <ul class="entries">
 ${rows}
-</ul>`,
+</ul>
+${feedbackBox("the people list")}`,
   });
 }
 
@@ -374,7 +376,8 @@ function personPage(board, person, addEntryUrl) {
 ${person.bio === "" ? "" : `<p class="note">${escapeHtml(person.bio)}</p>`}
 ${linkList}
 <p class="count">${entries.length} link${entries.length === 1 ? "" : "s"} posted</p>
-${entryList(entries, board, "../../")}`,
+${entryList(entries, board, "../../")}
+${feedbackBox(`${person.name}'s links`)}`,
   });
 }
 
