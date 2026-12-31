@@ -83,11 +83,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
+          # The entry is the submitter's, so the commit is theirs: the author is the account that
+          # opened the issue, read from the event rather than pasted into the shell. The committer
+          # stays the bot, which is honest - the bot made the commit, the person is its author -
+          # and it is what the squash merge carries onto main (Irvan, 31 December 2026).
+          SUBMITTER_LOGIN: ${{ github.event.issue.user.login }}
+          GIT_COMMITTER_NAME: "github-actions[bot]"
+          GIT_COMMITTER_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"
         run: |
           set -eu
           branch="submit/$ISSUE_NUMBER"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "$SUBMITTER_LOGIN"
+          git config user.email "${SUBMITTER_LOGIN}@users.noreply.github.com"
           git switch -c "$branch"
           git add data/entries
           git commit -m "$(cat "$RUNNER_TEMP/pr-title.txt")"
