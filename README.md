@@ -39,22 +39,29 @@ the typing. [AGENTS.md](AGENTS.md) is the same rules written for an assistant to
   `MAINTAINERS` nor `CONTRIBUTORS` names. Nothing here installs a hook that changes what a commit
   is.
 
-## Roadmap
+## Where it stands
 
-One line per open item, each pointing at the issue that carries it: what it says, what done looks
-like, and what is still open to decide.
+**Built.** The board as one dense list, pinned first, with each row's site, description, person,
+date and category. Merges, so two entries about the same thing show as one row and either can be
+taken back out. An **Add an entry** button that opens a ready-made pull request, with file names
+that cannot collide and cards that fill themselves from the page they link to. An entry's date
+taken from the commit that added its file rather than typed, and a handle checked against GitHub's
+format. The guide page and [AGENTS.md](AGENTS.md), so a person or their assistant knows what a file
+must contain. A count of opens per page and per link.
 
-- [#3 Turn a pasted chat message into an entry file](https://github.com/irvan-putra/semat/issues/3)
-- [#4 Publish the whole board as one JSON file](https://github.com/irvan-putra/semat/issues/4)
-- [#5 Narrow the board by typing in it](https://github.com/irvan-putra/semat/issues/5)
-- [#6 CONTRIBUTING.md carries two top-level headings, so the deploy cannot build](https://github.com/irvan-putra/semat/issues/6)
-- [#7 The accent colour is declared after the heading rule it overrides](https://github.com/irvan-putra/semat/issues/7)
-- [#8 yamllint reads the dependencies npm install puts at the root](https://github.com/irvan-putra/semat/issues/8)
-- [#9 The repository has no package-lock.json, so npm resolves the tree on every run](https://github.com/irvan-putra/semat/issues/9)
-- [#10 The README says the board goes live after a click that does not exist](https://github.com/irvan-putra/semat/issues/10)
-- [#12 Entries that cannot collide, and cards that fill themselves from the page they link to](https://github.com/irvan-putra/semat/issues/12)
-- [#14 A list as dense as Hacker News, and a merge between two entries](https://github.com/irvan-putra/semat/issues/14): the plan is at <https://vanipy.com/kaji/semat-density-and-merge/>
-- [#15 An entry should be a URL, and everything else derived](https://github.com/irvan-putra/semat/issues/15): his idea, recorded and not started
+**Open.** The two things left, each with its own issue.
+
+- [#15 An entry should be a URL, and everything else derived](https://github.com/irvan-putra/semat/issues/15): his idea. The title and description come from the page's own meta tags, the uploader from the commit author, and a small model suggests a category for the pull request to agree. Where the fetch happens, and what a page with no usable tags does, are the questions still open on it.
+- [#16 Unmerge two entries from the page, not only by editing the file](https://github.com/irvan-putra/semat/issues/16): the other half of the merge work. A merge is a record in `data/merges.json` today, so taking one back means editing that file.
+
+**Ruled out.** A weekly check of every link, which would have the board reaching into other
+people's servers on a schedule. He does not want that, so a dead link is fixed by whoever notices
+it. [#2](https://github.com/irvan-putra/semat/issues/2) is closed as not planned rather than
+postponed.
+
+The detail behind each of these is the issue, not this file. The plan for the dense list and the
+merge was written on a page in Kaji, and that page is gone: what it decided now lives in
+[#14](https://github.com/irvan-putra/semat/issues/14) and in the code that came out of it.
 
 ## AI
 
