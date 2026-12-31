@@ -1122,6 +1122,41 @@ test("a person handle used twice is refused", () => {
   ]);
 });
 
+test("a profile whose GitHub link names another handle is refused", () => {
+  // The people page lists a profile under its file name and an entry under its uploader, so a
+  // profile keyed "irvan" whose GitHub link is github.com/irvan-putra is one person written twice.
+  const wrong = board.validate(
+    boardOf({
+      people: [
+        {
+          handle: "irvan",
+          ...person({
+            name: "Irvan Putra",
+            links: { GitHub: "https://github.com/irvan-putra/" },
+          }),
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(wrong, [
+    'data/people/irvan.json: the GitHub link names "irvan-putra", so this profile belongs to that handle rather than "irvan"',
+  ]);
+  const right = board.validate(
+    boardOf({
+      people: [
+        {
+          handle: "irvan-putra",
+          ...person({
+            name: "Irvan Putra",
+            links: { GitHub: "https://github.com/irvan-putra" },
+          }),
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(right, []);
+});
+
 test("escapeHtml covers the five characters that end an attribute", () => {
   assert.equal(
     pages.escapeHtml(`<a href="x">&'`),

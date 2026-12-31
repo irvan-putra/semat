@@ -304,6 +304,20 @@ function checkPeople(people, problems) {
         if (!isHttpsUrl(url))
           problems.push(`${label}: the link "${name}" is not an https address`);
       }
+      // One person is one handle. A profile keyed "irvan" whose GitHub link is
+      // github.com/irvan-putra is the same person written twice, and the people page then lists
+      // them twice: once from the profile and once from the entries the workflow wrote with the
+      // login. The file name is the handle, so a link to a different one is a problem to fix here
+      // rather than two rows to explain later (Irvan, 31 December 2026).
+      const github = person.links && person.links.GitHub;
+      if (typeof github === "string") {
+        const named = github.replace(/\/+$/, "").split("/").pop();
+        if (named && named.toLowerCase() !== String(person.handle).toLowerCase()) {
+          problems.push(
+            `${label}: the GitHub link names "${named}", so this profile belongs to that handle rather than "${person.handle}"`,
+          );
+        }
+      }
     }
   }
 }
