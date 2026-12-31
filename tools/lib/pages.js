@@ -232,7 +232,7 @@ function counterLine(slug) {
  * @param {string} url the new-file page, skeleton and file name already in it
  */
 function addEntryButton(url) {
-  return `<a class="button" href="${escapeHtml(url)}" data-add-entry aria-label="Add an entry">Add</a>`;
+  return `<a class="button" href="${escapeHtml(url)}" data-add-entry aria-label="Add an entry">+</a>`;
 }
 
 /**
@@ -283,9 +283,7 @@ function categoriesPage(board, addEntryUrl) {
     }),
     title: "Categories: semat",
     description: "Every category on the board, and what is filed under it.",
-    body: `<p class="crumb"><a href="../">the board</a></p>
-<h1>Categories</h1>
-${counters(board, { base: "../", current: "categories" })}
+    body: `<h1>Categories</h1>
 <ul class="entries">
 ${rows}
 </ul>`,
@@ -314,9 +312,7 @@ ${person.bio === "" ? "" : `<p class="description">${escapeHtml(person.bio)}</p>
     nav: counters(board, { base: "../", current: "person", add: addEntryUrl }),
     title: "People: semat",
     description: "Everyone who has posted a link to the board.",
-    body: `<p class="crumb"><a href="../">the board</a></p>
-<h1>People</h1>
-${counters(board, { base: "../", current: "people" })}
+    body: `<h1>People</h1>
 <ul class="entries">
 ${rows}
 </ul>`,
@@ -340,9 +336,7 @@ function categoryPage(board, category, addEntryUrl) {
     }),
     title: `${category.name}: semat`,
     description: category.description,
-    body: `<p class="crumb"><a href="../../">the board</a></p>
-<h1>${escapeHtml(category.name)}</h1>
-${counters(board, { base: "../../", current: "categories" })}
+    body: `<h1>${escapeHtml(category.name)}</h1>
 <p class="note">${escapeHtml(category.description)}</p>
 ${entryList(entries, board, "../../")}
 ${feedbackBox(`the ${category.name} list`)}`,
@@ -376,9 +370,7 @@ function personPage(board, person, addEntryUrl) {
     }),
     title: `${person.name}: semat`,
     description: `The links ${person.name} posted to the board.`,
-    body: `<p class="crumb"><a href="../../">the board</a></p>
-<h1>${escapeHtml(person.name)}</h1>
-${counters(board, { base: "../../", current: "people" })}
+    body: `<h1>${escapeHtml(person.name)}</h1>
 ${person.bio === "" ? "" : `<p class="note">${escapeHtml(person.bio)}</p>`}
 ${linkList}
 <p class="count">${entries.length} link${entries.length === 1 ? "" : "s"} posted</p>
@@ -420,7 +412,7 @@ function entryPage(board, entry, addEntryUrl) {
     nav: counters(board, { base: "../../", add: addEntryUrl }),
     title: `${entry.title}: semat`,
     description: entry.description,
-    body: `<p class="crumb"><a href="../../">the board</a> · <a href="../../c/${category.slug}/">${escapeHtml(category.name)}</a></p>
+    body: `<p class="crumb"><a href="../../c/${category.slug}/">${escapeHtml(category.name)}</a></p>
 <h1>${escapeHtml(entry.title)}</h1>
 <p class="description">${escapeHtml(entry.description)}</p>
 <p class="meta"><a href="../../p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
