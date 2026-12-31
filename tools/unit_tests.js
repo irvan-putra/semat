@@ -356,13 +356,14 @@ test("a page's title, description, image and icon are taken into the entry", asy
     write: true,
     today: "2026-12-31",
   });
-  assert.deepEqual(page, [
+  assert.deepEqual(page.filled, [
     {
       file: "a-link.json",
       why: "title, description, image, favicon taken from the page",
       wrote: true,
     },
   ]);
+  assert.equal(page.left, 0);
   const written = JSON.parse(
     fs.readFileSync(path.join(root, "data", "entries", "a-link.json"), "utf8"),
   );
@@ -388,7 +389,7 @@ test("an entry that carries one placeholder is fetched for the other", async () 
     write: true,
     today: "2026-12-31",
   });
-  assert.deepEqual(filled, [
+  assert.deepEqual(filled.filled, [
     {
       file: "a-link.json",
       why: "description taken from the page",
@@ -408,7 +409,7 @@ test("a page that gives nothing leaves the entry plain, and is not read again", 
     write: true,
     today: "2026-12-31",
   });
-  assert.deepEqual(page, [
+  assert.deepEqual(page.filled, [
     {
       file: "a-link.json",
       why: "nothing taken: the page gave nothing the entry did not already have",
@@ -432,7 +433,7 @@ test("a page that gives nothing leaves the entry plain, and is not read again", 
     write: true,
     today: "2027-01-01",
   });
-  assert.deepEqual(again, []);
+  assert.deepEqual(again.filled, []);
   assert.equal(asked, 0);
 });
 
@@ -445,7 +446,7 @@ test("without --write the fill says what it would take and leaves the entry alon
     write: false,
     today: "2026-12-31",
   });
-  assert.deepEqual(filled, [
+  assert.deepEqual(filled.filled, [
     { file: "a-link.json", why: "title, image taken from the page" },
   ]);
   const written = JSON.parse(
@@ -463,7 +464,7 @@ test("a page that cannot be read is tried again next time", async () => {
     write: true,
     today: "2026-12-31",
   });
-  assert.deepEqual(page, [
+  assert.deepEqual(page.filled, [
     {
       file: "a-link.json",
       why: "the page could not be read, so it is tried again next time",
@@ -474,6 +475,95 @@ test("a page that cannot be read is tried again next time", async () => {
   );
   assert.equal(written.title, "A few words on what it is");
   assert.equal(written.fetched, undefined);
+});
+
+test("one run reads five pages, oldest first, and leaves the rest for the next run", async () => {
+  const entries = [];
+  for (let day = 1; day <= 7; day += 1) {
+    entries.push({
+      slug: `e${day}`,
+      ...entry({
+        added: `2026-12-0${day}`,
+        url: `https://example.org/${day}`,
+      }),
+    });
+  }
+  const root = boardDir({ entries });
+  const asked = [];
+  const filled = await repair.fillFromPage({
+    root,
+    fetchPage: async (url) => {
+      asked.push(url);
+      return "<title>From the page</title>";
+    },
+    write: false,
+    today: "2026-12-31",
+  });
+  assert.deepEqual(asked, [
+    "https://example.org/1",
+    "https://example.org/2",
+    "https://example.org/3",
+    "https://example.org/4",
+    "https://example.org/5",
+  ]);
+  assert.equal(filled.filled.length, 5);
+  assert.equal(filled.left, 2);
+
+  const two = await repair.fillFromPage({
+    root,
+    fetchPage: async () => null,
+    write: false,
+    today: "2026-12-31",
+    limit: 2,
+  });
+  assert.equal(two.filled.length, 2);
+  assert.equal(two.left, 5);
+});
+
+test("the repair command says how many entries it left for the next run", async () => {
+  const board = (count) => {
+    const entries = [];
+    for (let day = 1; day <= count; day += 1) {
+      entries.push({
+        slug: `e${day}`,
+        ...entry({
+          added: `2026-12-0${day}`,
+          url: `https://example.org/${day}`,
+        }),
+      });
+    }
+    return boardDir({ entries });
+  };
+
+  const seven = [];
+  await repairCli.main({
+    argv: [],
+    root: board(7),
+    out: { log: (line) => seven.push(line) },
+    git: () => "",
+    fetchPage: async () => "<title>From the page</title>",
+  });
+  assert.ok(
+    seven.includes(
+      "2 entries left for the next run: one run reads 5 pages at most",
+    ),
+    seven.join("\n"),
+  );
+
+  const six = [];
+  await repairCli.main({
+    argv: [],
+    root: board(6),
+    out: { log: (line) => six.push(line) },
+    git: () => "",
+    fetchPage: async () => "<title>From the page</title>",
+  });
+  assert.ok(
+    six.includes(
+      "1 entry left for the next run: one run reads 5 pages at most",
+    ),
+    six.join("\n"),
+  );
 });
 
 test("an image somebody gave the entry is never replaced by the page's", async () => {
@@ -495,7 +585,7 @@ test("an image somebody gave the entry is never replaced by the page's", async (
     write: true,
     today: "2026-12-31",
   });
-  assert.deepEqual(filled, [
+  assert.deepEqual(filled.filled, [
     {
       file: "own.json",
       why: "nothing taken: the page gave nothing the entry did not already have",

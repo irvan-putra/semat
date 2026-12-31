@@ -16,7 +16,7 @@
 const { execFileSync } = require("node:child_process");
 const path = require("path");
 
-const { repairNames } = require("./lib/repair");
+const { FETCH_LIMIT, repairNames } = require("./lib/repair");
 
 const ZERO = "0".repeat(40);
 const TIMEOUT_MS = 5000;
@@ -66,6 +66,11 @@ async function main(options) {
   }
   for (const fill of repaired.filled) {
     options.out.log(`${fill.file}: ${fill.why}`);
+  }
+  if (repaired.left > 0) {
+    options.out.log(
+      `${repaired.left} entr${repaired.left === 1 ? "y" : "ies"} left for the next run: one run reads ${FETCH_LIMIT} pages at most`,
+    );
   }
   for (const duplicate of repaired.duplicates) {
     options.out.log(
