@@ -1,6 +1,7 @@
 // The two checks that read files rather than code: the board's data, and the links inside the
-// pages it built. A link two entries share is not a problem here: both stay, and the check names
-// the pair so a reviewer sees it before the merge rather than in a log after it.
+// pages it built. A link two entries share is a problem, and the board is not built: two files
+// for one link put the same row on the page twice, and on 31 December 2026 one did, because a
+// description edit created a second file and the collision repair kept both.
 "use strict";
 
 const fs = require("fs");

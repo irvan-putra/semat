@@ -12,9 +12,9 @@ const { buildSite } = require("./site");
 function runEntries(paths, out) {
   const result = checkEntries(paths.root);
   for (const problem of result.problems) out.error(problem);
-  for (const duplicate of result.duplicates) {
-    out.log(`${duplicate.file}: ${duplicate.why}, and both stay on the board`);
-  }
+  // The duplicates are already problems above, and the board is not built while one is there:
+  // printing them again as a note would read as a second, gentler answer.
+
   out.log(
     `entries: ${result.entries} files, ${result.problems.length} problem(s)`,
   );

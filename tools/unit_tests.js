@@ -191,14 +191,29 @@ test("a bad entry is reported field by field", () => {
   ]);
 });
 
-test("two entries naming the same link are two entries, and neither is refused", async () => {
+test("an entry whose file says one slug and is named another is refused", () => {
+  const root = boardDir({ entries: [{ slug: "first", ...entry() }] });
+  // The loader takes the slug from the file name, so a file that declares one of its own is the
+  // only way the two can disagree.
+  writeJson(path.join(root, "data", "entries", "first.json"), {
+    ...entry(),
+    slug: "second",
+  });
+  assert.deepEqual(board.validate(board.loadBoard(root)), [
+    'data/entries/first.json: the file declares "slug": "second", and the page is at the file\'s name, so the two have to be the same',
+  ]);
+});
+
+test("two entries naming the same link are refused, and the repair still names the pair", async () => {
   const root = boardDir({
     entries: [
       { slug: "first", ...entry() },
       { slug: "second", ...entry({ added: "2026-12-31" }) },
     ],
   });
-  assert.deepEqual(board.validate(board.loadBoard(root)), []);
+  assert.deepEqual(board.validate(board.loadBoard(root)), [
+    "data/entries/second.json: names the same link as data/entries/first.json; one link is one entry",
+  ]);
   const repaired = await repair.repairNames({
     root,
     fetchPage: async () => null,
@@ -1868,7 +1883,7 @@ test("the repair command names what it put back and which link is duplicated", a
   );
 });
 
-test("the entry check names a duplicate pair, and still passes", () => {
+test("the entry check fails a duplicate pair, and a build of it refuses", () => {
   const root = boardDir({
     entries: [
       { slug: "first", ...entry() },
@@ -1883,14 +1898,18 @@ test("the entry check names a duplicate pair, and still passes", () => {
       error: (line) => said.push(`ERROR ${line}`),
     },
   );
-  assert.equal(code, 0);
+  assert.equal(code, 1);
   assert.ok(
     said.includes(
-      "data/entries/second.json: names the same link as data/entries/first.json, and both stay on the board",
+      "ERROR data/entries/second.json: names the same link as data/entries/first.json; one link is one entry",
     ),
     said.join("\n"),
   );
-  assert.ok(said.includes("entries: 2 files, 0 problem(s)"));
+  assert.ok(said.includes("entries: 2 files, 1 problem(s)"));
+  assert.throws(
+    () => site.buildSite({ root, outDir: path.join(root, "_site") }),
+    /one link is one entry/,
+  );
 });
 
 test("an image that fails is dropped from the card, and one that loads is kept", () => {
