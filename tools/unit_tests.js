@@ -94,6 +94,153 @@ function boardDir(overrides) {
   return root;
 }
 
+test("a note after a line is read past, and a // inside a string is left alone", () => {
+  const withNote = board.withoutNotes(
+    '{"category": "tools",  // also: reading, events\n"title": "x"}',
+  );
+  assert.deepEqual(JSON.parse(withNote), { category: "tools", title: "x" });
+  const inString = '{"url": "https://example.org/a//b", "title": "x // y"}';
+  assert.deepEqual(JSON.parse(board.withoutNotes(inString)), {
+    url: "https://example.org/a//b",
+    title: "x // y",
+  });
+  const escaped = '{"title": "he said \\"hi\\" // not a note"}';
+  assert.equal(
+    JSON.parse(board.withoutNotes(escaped)).title,
+    'he said "hi" // not a note',
+  );
+});
+
+test("an entry file with a note on its category line loads, and its date comes from the commit", () => {
+  const root = tempDir();
+  fs.mkdirSync(path.join(root, "data", "entries"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "data", "entries", "noted.json"),
+    '{\n  "url": "https://example.org/a",\n  "title": "A thing",\n  "description": "What it is.",\n  "category": "tools",  // also: reading, events, community\n  "uploader": "eka"\n}\n',
+  );
+  fs.writeFileSync(
+    path.join(root, "data", "categories.json"),
+    JSON.stringify([{ slug: "tools", name: "Tools", description: "Things." }]),
+  );
+  fs.mkdirSync(path.join(root, "data", "people"), { recursive: true });
+  const git = spawnSync("git", ["init", "-q"], { cwd: root });
+  assert.equal(git.status, 0);
+  spawnSync("git", ["add", "."], { cwd: root });
+  spawnSync(
+    "git",
+    [
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@example.org",
+      "commit",
+      "-qm",
+      "add",
+    ],
+    { cwd: root },
+  );
+  const loaded = board.loadBoard(root);
+  assert.equal(loaded.entries[0].category, "tools");
+  assert.match(String(loaded.entries[0].added), /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(board.validate(loaded), []);
+});
+
+test("a file git has never seen is dated nothing, even in a repository with commits", () => {
+  const root = tempDir();
+  fs.mkdirSync(path.join(root, "data", "entries"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "data", "categories.json"),
+    JSON.stringify([{ slug: "tools", name: "Tools", description: "Things." }]),
+  );
+  fs.mkdirSync(path.join(root, "data", "people"), { recursive: true });
+  assert.equal(spawnSync("git", ["init", "-q"], { cwd: root }).status, 0);
+  fs.writeFileSync(path.join(root, "README.md"), "a board\n");
+  spawnSync("git", ["add", "README.md"], { cwd: root });
+  spawnSync(
+    "git",
+    [
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@example.org",
+      "commit",
+      "-qm",
+      "first",
+    ],
+    { cwd: root },
+  );
+  fs.writeFileSync(
+    path.join(root, "data", "entries", "untracked.json"),
+    JSON.stringify({
+      url: "https://example.org/a",
+      title: "A thing",
+      description: "What it is.",
+      category: "tools",
+      uploader: "eka",
+    }),
+  );
+  assert.equal(board.loadBoard(root).entries[0].added, undefined);
+});
+
+test("a clone without the history dates nothing, and says so rather than guessing", () => {
+  const root = tempDir();
+  fs.mkdirSync(path.join(root, "data", "entries"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "data", "entries", "lost.json"),
+    JSON.stringify({
+      url: "https://example.org/a",
+      title: "A thing",
+      description: "What it is.",
+      category: "tools",
+      uploader: "eka",
+    }),
+  );
+  fs.writeFileSync(
+    path.join(root, "data", "categories.json"),
+    JSON.stringify([{ slug: "tools", name: "Tools", description: "Things." }]),
+  );
+  fs.mkdirSync(path.join(root, "data", "people"), { recursive: true });
+  const loaded = board.loadBoard(root);
+  assert.equal(loaded.entries[0].added, undefined);
+  assert.deepEqual(board.validate(loaded), [
+    "data/entries/lost.json: no date, and the commit that added this file is not in this clone; a checkout without the history cannot date an entry",
+  ]);
+});
+
+test("a handle has to look like a GitHub handle", () => {
+  for (const handle of ["eka", "irvan-putra", "a", "x".repeat(39), "A1-b2"]) {
+    assert.deepEqual(
+      board.validate(
+        boardOf({
+          entries: [{ slug: "an-entry", ...entry({ uploader: handle }) }],
+        }),
+      ),
+      [],
+      handle,
+    );
+  }
+  for (const handle of [
+    "-eka",
+    "eka-",
+    "ek--a",
+    "x".repeat(40),
+    "e k a",
+    "eka!",
+  ]) {
+    assert.deepEqual(
+      board.validate(
+        boardOf({
+          entries: [{ slug: "an-entry", ...entry({ uploader: handle }) }],
+        }),
+      ),
+      [
+        'data/entries/an-entry.json: "uploader" is a GitHub handle: letters, digits and single hyphens, not at either end, 39 at most',
+      ],
+      handle,
+    );
+  }
+});
+
 test("the repository's own board has no problem", () => {
   assert.deepEqual(board.validate(board.loadBoard(ROOT)), []);
 });
@@ -146,21 +293,20 @@ test("an unknown field is named", () => {
   ]);
 });
 
-test("every required entry field is named when it is missing", () => {
+test("every required entry field is named when it is missing, and the date is not one of them", () => {
   const problems = board.validate(boardOf({ entries: [{ slug: "an-entry" }] }));
-  for (const key of [
-    "added",
-    "category",
-    "description",
-    "title",
-    "uploader",
-    "url",
-  ]) {
+  for (const key of ["category", "description", "title", "uploader", "url"]) {
     assert.ok(
       problems.includes(`data/entries/an-entry.json: "${key}" is required`),
       `expected a problem for ${key}`,
     );
   }
+  assert.ok(
+    problems.includes(
+      "data/entries/an-entry.json: no date, and the commit that added this file is not in this clone; a checkout without the history cannot date an entry",
+    ),
+    problems.join("\n"),
+  );
 });
 
 test("a bad entry is reported field by field", () => {
@@ -1475,7 +1621,7 @@ test("the button's link is GitHub's new-file page for the entries directory", ()
 });
 
 test("the skeleton becomes a valid entry once its placeholders are replaced", () => {
-  const skeleton = JSON.parse(addEntry.templateFor(ROOT));
+  const skeleton = JSON.parse(board.withoutNotes(addEntry.templateFor(ROOT)));
   const filled = {
     ...skeleton,
     url: "https://example.org/something",
@@ -1494,10 +1640,19 @@ test("the skeleton becomes a valid entry once its placeholders are replaced", ()
 });
 
 test("the skeleton says what to change in every field, and the file name is one the build takes", () => {
-  const skeleton = JSON.parse(addEntry.templateFor(ROOT));
+  const text = addEntry.templateFor(ROOT);
+  const skeleton = JSON.parse(board.withoutNotes(text));
   assert.match(skeleton.url, /PASTE-THE-LINK-HERE/);
   assert.match(skeleton.uploader, /your-github-handle/);
-  assert.match(skeleton.added, /YYYY-MM-DD/);
+  assert.equal(
+    skeleton.added,
+    undefined,
+    "the submitter is not asked for a date",
+  );
+  assert.match(
+    text,
+    /"category": "tools",\s*\/\/ also: reading, events, community/,
+  );
   assert.equal(addEntry.FILE_NAME, "new-entry.json");
   const slug = addEntry.FILE_NAME.replace(/\.json$/, "");
   assert.deepEqual(

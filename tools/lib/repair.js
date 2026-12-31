@@ -20,7 +20,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const { ENTRIES_DIR, loadBoard } = require("./board");
+const { ENTRIES_DIR, loadBoard, withoutNotes } = require("./board");
 
 const MAX_STEM = 40;
 // How many pages one run reads. A merge should not turn into a burst of requests to other
@@ -232,7 +232,7 @@ function clean(text) {
  */
 async function fillFromPage(options) {
   const template = JSON.parse(
-    fs.readFileSync(path.join(options.root, TEMPLATE), "utf8"),
+    withoutNotes(fs.readFileSync(path.join(options.root, TEMPLATE), "utf8")),
   );
   const today =
     options.today === undefined
