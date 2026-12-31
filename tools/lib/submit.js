@@ -105,6 +105,8 @@ function submission(body, categorySlugs) {
   };
 }
 
+const ELLIPSIS = "\u2026";
+
 /**
  * A field of the page, cut to the length the entry rules allow.
  * @param {string} text
@@ -112,7 +114,23 @@ function submission(body, categorySlugs) {
  */
 function clamp(text, max) {
   const trimmed = String(text).trim();
-  return trimmed.length <= max ? trimmed : trimmed.slice(0, max).trimEnd();
+  if (trimmed.length <= max) return trimmed;
+  // A cut that lands inside a word reads as a mistake rather than as a shortened description
+  // (Irvan, 31 December 2026: the CORS entry ended "the actual re"). So the cut goes at the end
+  // of the last whole sentence that fits, and failing that at the last whole word, and it says it
+  // was cut with an ellipsis. The ellipsis counts against the limit, so the result never exceeds
+  // what the entry rules allow.
+  const room = max - ELLIPSIS.length;
+  const head = trimmed.slice(0, room);
+  const sentence = Math.max(
+    head.lastIndexOf(". "),
+    head.lastIndexOf("! "),
+    head.lastIndexOf("? "),
+  );
+  if (sentence > 0) return head.slice(0, sentence + 1).trimEnd() + ELLIPSIS;
+  const word = head.lastIndexOf(" ");
+  if (word > 0) return head.slice(0, word).trimEnd() + ELLIPSIS;
+  return head.trimEnd() + ELLIPSIS;
 }
 
 /**

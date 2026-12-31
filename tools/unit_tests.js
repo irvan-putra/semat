@@ -2594,6 +2594,47 @@ test("a page with no description and no picture leaves both out, and one that is
   assert.equal(long.entry.description.length, 400);
 });
 
+test("a description cut mid-word stops at the whole word and says it was cut", () => {
+  // 90 words of five characters: the 400th character lands inside a word, which is how the CORS
+  // entry came to end "the server will permit the actual re".
+  const words = `${"alpha ".repeat(89)}lastword`;
+  const read = submit.draftFor({
+    url: "https://example.org/a",
+    category: "reading",
+    author: "eka",
+    page: { title: "A page", description: words, image: "", favicon: "" },
+    today: "2026-12-31",
+  });
+  const cut = read.entry.description;
+  assert.ok(
+    cut.length <= 400,
+    "the cut stays inside the limit the entry rules allow",
+  );
+  assert.ok(cut.endsWith("\u2026"), "a cut description says it was cut");
+  assert.ok(
+    /alpha\u2026$/.test(cut),
+    "the cut lands after a whole word rather than inside one: " +
+      cut.slice(-20),
+  );
+});
+
+test("a description with a sentence ending just inside the limit is cut at that sentence", () => {
+  const sentence = `${"a".repeat(380)}.`;
+  const read = submit.draftFor({
+    url: "https://example.org/a",
+    category: "reading",
+    author: "eka",
+    page: {
+      title: "A page",
+      description: `${sentence} And this second sentence is the part that does not fit.`,
+      image: "",
+      favicon: "",
+    },
+    today: "2026-12-31",
+  });
+  assert.equal(read.entry.description, `${sentence}\u2026`);
+});
+
 test("the file name is the title as a slug, or the host and path when the title is the link", () => {
   assert.equal(
     submit.nameFor(
