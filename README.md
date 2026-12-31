@@ -54,8 +54,43 @@ dependency; the pages are plain HTML, one stylesheet and a few small scripts.
 - `data/entries/` one JSON file per entry, the file name is the entry's slug.
 - `data/people/` one JSON file per person, the file name is their handle.
 - `data/categories.json` the categories, in the order the board shows them.
+- `data/merges.json` the entries that are the same thing, one record per pair. Absent on a board that has never merged anything.
 - `data/entry-template.json` the skeleton the **Add an entry** button puts in GitHub's editor, and
   the file the tests check stays valid once its placeholders are replaced.
+
+## Merging two entries
+
+Two entries can be about the same thing: a project and its live site, or the same link posted twice
+from two addresses. A merge says so without touching either entry.
+
+A merge is one record in `data/merges.json`, added by a pull request like an entry:
+
+```json
+[
+  {
+    "id": "cetakan-and-site",
+    "a": "cetakan",
+    "b": "cetakan-site",
+    "by": "irvan",
+    "date": "2026-12-31"
+  }
+]
+```
+
+What a merge changes: a list shows one row for the newest of the two entries it holds, and that row
+says `+1 more` and links to the page that lists the other. What it does not change: the entries
+themselves. Each keeps its file, its page at `e/<slug>/`, its address and its count, so a merge
+cannot break a link someone already shared. Two records that share an entry join three entries into
+one row.
+
+What an unmerge changes: nothing has to be restored, because nothing was overwritten. Set
+`"status": "archived"` on the record and the two entries are two rows again. The record stays in
+the file so the reason for the merge stays readable, and deleting it outright is the same change
+with less history.
+
+The numbers stay honest: the count of links is the number of entry files, a merged row says how many
+it stands for, and a category page lists what is filed under it. A merge across two categories keeps
+a row in each, and each row counts the other.
 
 ## Comments
 
@@ -94,18 +129,18 @@ served from, so an entry counts the same at vanipy.com/semat/ and at irvan-putra
 
 `npm run check` runs all of them, in this order, and CI runs the same list:
 
-| Check      | What it holds                                                                                                                                |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lint`     | ESLint over the build scripts and the page scripts                                                                                           |
-| `format`   | Prettier, no exceptions                                                                                                                      |
-| `markdown` | markdownlint over every Markdown file (no line-length limit)                                                                                 |
-| `css`      | stylelint over the stylesheet                                                                                                                |
-| `yaml`     | yamllint and actionlint over the workflows                                                                                                   |
-| `entries`  | every data file: fields, https links, a real date, a known category and person, no link twice                                                |
-| `build`    | the site is built from the data, and a board with a problem is not built at all                                                              |
-| `html`     | html-validate over the built pages                                                                                                           |
-| `links`    | every local link in the built pages resolves; a run that checked nothing fails. External links are never fetched, on a push or anywhere else |
-| `coverage` | the build, the checks and the two page scripts at 100% of lines, branches and functions                                                      |
+| Check      | What it holds                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint`     | ESLint over the build scripts and the page scripts                                                                                                |
+| `format`   | Prettier, no exceptions                                                                                                                           |
+| `markdown` | markdownlint over every Markdown file (no line-length limit)                                                                                      |
+| `css`      | stylelint over the stylesheet                                                                                                                     |
+| `yaml`     | yamllint and actionlint over the workflows                                                                                                        |
+| `entries`  | every data file: fields, https links, a real date, a known category and person, no link twice; and every merge names two entries that exist, once |
+| `build`    | the site is built from the data, and a board with a problem is not built at all                                                                   |
+| `html`     | html-validate over the built pages                                                                                                                |
+| `links`    | every local link in the built pages resolves; a run that checked nothing fails. External links are never fetched, on a push or anywhere else      |
+| `coverage` | the build, the checks and the two page scripts at 100% of lines, branches and functions                                                           |
 
 Nothing here installs a hook that changes what a commit is: the identity guard is `ci/push.sh`,
 which refuses to publish a commit that carries an address neither `MAINTAINERS` nor `CONTRIBUTORS`
@@ -126,6 +161,7 @@ like, and what is still open to decide.
 - [#9 The repository has no package-lock.json, so npm resolves the tree on every run](https://github.com/irvan-putra/semat/issues/9)
 - [#10 The README says the board goes live after a click that does not exist](https://github.com/irvan-putra/semat/issues/10)
 - [#12 Entries that cannot collide, and cards that fill themselves from the page they link to](https://github.com/irvan-putra/semat/issues/12)
+- [#14 A list as dense as Hacker News, and a merge between two entries](https://github.com/irvan-putra/semat/issues/14): the plan is at <https://vanipy.com/kaji/semat-density-and-merge/>
 
 ## AI
 

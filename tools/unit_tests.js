@@ -70,6 +70,9 @@ function boardDir(overrides) {
   writeJson(path.join(root, "package.json"), {
     repository: { url: "https://github.com/irvan-putra/semat.git" },
   });
+  if (data.merges !== undefined) {
+    writeJson(path.join(root, "data", "merges.json"), data.merges);
+  }
   fs.mkdirSync(path.join(root, "data"), { recursive: true });
   fs.writeFileSync(
     path.join(root, "data", "entry-template.json"),
@@ -921,36 +924,42 @@ test("the people page lists everyone with what they posted", () => {
   assert.match(html, /1 link</);
 });
 
-test("a card shows the page's image and icon beside its domain, and a plain card without them", () => {
-  const withImages = pages.indexPage(
-    boardOf({
-      entries: [
-        {
-          slug: "with-image",
-          ...entry({
-            url: "https://www.example.org/a",
-            image: "https://example.org/card.png",
-            favicon: "https://example.org/i.png",
-          }),
-        },
-      ],
-    }),
-    "https://github.com/new",
-  );
+test("a row carries the page's icon and site, and the thumbnail is on the entry's own page", () => {
+  const withImages = boardOf({
+    entries: [
+      {
+        slug: "with-image",
+        ...entry({
+          url: "https://www.example.org/a",
+          image: "https://example.org/card.png",
+          favicon: "https://example.org/i.png",
+        }),
+      },
+    ],
+  });
+  const list = pages.indexPage(withImages, "https://github.com/new");
   assert.match(
-    withImages,
-    /<img class="thumb" src="https:\/\/example\.org\/card\.png" alt="" loading="lazy" data-drop-if-broken>/,
-  );
-  assert.match(
-    withImages,
+    list,
     /<img class="favicon" src="https:\/\/example\.org\/i\.png" alt="" width="16" height="16" data-drop-if-broken>/,
   );
-  assert.match(withImages, /<span class="domain">example\.org<\/span>/);
+  assert.match(list, /<span class="where">/);
+  assert.match(list, /example\.org<\/span>/);
+  assert.doesNotMatch(list, /class="thumb"/);
 
-  const plain = pages.indexPage(boardOf(), "https://github.com/new");
-  assert.doesNotMatch(plain, /class="thumb"/);
-  assert.doesNotMatch(plain, /class="favicon"/);
-  assert.match(plain, /<span class="domain">example\.org<\/span>/);
+  const page = pages.entryPage(withImages, withImages.entries[0]);
+  assert.match(
+    page,
+    /<img class="thumb wide" src="https:\/\/example\.org\/card\.png" alt="" loading="lazy" data-drop-if-broken>/,
+  );
+
+  const plain = boardOf();
+  const plainList = pages.indexPage(plain, "https://github.com/new");
+  assert.doesNotMatch(plainList, /class="favicon"/);
+  assert.match(plainList, /example\.org<\/span>/);
+  assert.doesNotMatch(
+    pages.entryPage(plain, plain.entries[0]),
+    /class="thumb"/,
+  );
 });
 
 test("the board page shows the pinned entry, every category, and the counters", () => {
@@ -1017,6 +1026,193 @@ test("an entry page carries the link, the counter line and the comment box", () 
   assert.match(html, /data-count="clicks"/);
   assert.match(html, /data-goatcounter-click="\/e\/an-entry\/click"/);
   assert.match(html, /data-feedback/);
+});
+
+function merged(overrides) {
+  return {
+    categories: [
+      { slug: "tools", name: "Tools", description: "Things to try." },
+      { slug: "reading", name: "Reading", description: "Long reads." },
+    ],
+    people: [{ handle: "eka", ...person() }],
+    entries: [
+      { slug: "first", ...entry({ title: "First", added: "2026-12-30" }) },
+      {
+        slug: "second",
+        ...entry({
+          title: "Second",
+          url: "https://example.org/b",
+          added: "2026-12-29",
+        }),
+      },
+    ],
+    merges: [
+      { id: "m-one", a: "first", b: "second", by: "eka", date: "2026-12-31" },
+    ],
+    ...overrides,
+  };
+}
+
+test("loadBoard reads the merges file, and a board without one has none", () => {
+  const root = boardDir({
+    merges: [
+      { id: "m-one", a: "first", b: "second", by: "eka", date: "2026-12-31" },
+    ],
+    entries: [
+      { slug: "first", ...entry() },
+      { slug: "second", ...entry({ url: "https://example.org/b" }) },
+    ],
+  });
+  assert.deepEqual(
+    board.loadBoard(root).merges.map((merge) => merge.id),
+    ["m-one"],
+  );
+  assert.deepEqual(board.loadBoard(boardDir()).merges, []);
+});
+
+test("a merge names two entries that exist, once, and says who and when", () => {
+  const problems = board.validate(
+    boardOf({
+      entries: [
+        { slug: "first", ...entry() },
+        { slug: "second", ...entry({ url: "https://example.org/b" }) },
+      ],
+      merges: [
+        {
+          id: "Not A Slug",
+          a: "first",
+          b: "nope",
+          by: "eka",
+          date: "yesterday",
+          status: "gone",
+          colour: "red",
+        },
+        { id: "m-two", a: "first", b: "first", by: "eka", date: "2026-12-31" },
+        { id: "m-two", a: "first", b: "second", by: "eka", date: "2026-12-31" },
+        {
+          id: "m-four",
+          a: "second",
+          b: "first",
+          by: "eka",
+          date: "2026-12-31",
+        },
+        {},
+      ],
+    }),
+  );
+  for (const expected of [
+    'data/merges.json: Not A Slug: "colour" is not a field here',
+    "data/merges.json: Not A Slug: the id is lowercase letters, digits and dashes",
+    'data/merges.json: Not A Slug: "b" is not a file in data/entries/, so there is nothing to merge',
+    'data/merges.json: Not A Slug: "date" is a date, as 2026-12-30',
+    'data/merges.json: Not A Slug: "status" is active or archived',
+    "data/merges.json: m-two: a merge names two different entries",
+    "data/merges.json: m-two: this id is used twice",
+    "data/merges.json: m-four: this pair is named twice",
+    'data/merges.json: undefined: "a" is required',
+    'data/merges.json: undefined: "id" is required',
+  ]) {
+    assert.ok(problems.includes(expected), `expected: ${expected}`);
+  }
+  assert.equal(problems.length, 17);
+});
+
+test("a merges file that is not a list is named as such", () => {
+  assert.deepEqual(board.validate(boardOf({ merges: {} })), [
+    "data/merges.json: the whole file is one list, as []",
+  ]);
+});
+
+test("a merge joins two entries, a second merge joins the third, and a lone entry stays alone", () => {
+  const groups = board.mergeGroups(
+    [
+      { a: "one", b: "two" },
+      { a: "two", b: "three" },
+      { a: "one", b: "two" },
+    ],
+    ["one", "two", "three", "four"],
+  );
+  assert.deepEqual(groups.get("one"), ["one", "two", "three"]);
+  assert.deepEqual(groups.get("three"), ["one", "two", "three"]);
+  assert.equal(groups.get("four"), undefined);
+});
+
+test("an archived merge groups nothing, and a merge naming an entry that is not there is ignored", () => {
+  const groups = board.mergeGroups(
+    [
+      { a: "one", b: "two", status: "archived" },
+      { a: "one", b: "gone" },
+    ],
+    ["one", "two"],
+  );
+  assert.equal(groups.size, 0);
+});
+
+test("two merged entries are one row that counts the other and points at the page that lists it", () => {
+  const data = merged();
+  assert.deepEqual(board.validate(data), []);
+  const html = pages.indexPage(data, "https://example.org/new");
+  assert.equal((html.match(/<li class="entry">/g) || []).length, 1);
+  assert.match(html, /href="e\/first\/">\+1 more/);
+  assert.equal((html.match(/\+1 more/g) || []).length, 1);
+});
+
+test("a merge never takes an entry's own page away, and each page names the other", () => {
+  const data = merged();
+  const files = site
+    .pageFiles(data, "https://example.org/new")
+    .map((page) => page.file);
+  assert.ok(files.includes("e/first/index.html"));
+  assert.ok(files.includes("e/second/index.html"));
+  assert.match(
+    pages.entryPage(data, data.entries[0]),
+    /Merged with <a href="..\/..\/e\/second\/">Second<\/a>\. Each keeps its own page\./,
+  );
+  assert.match(
+    pages.entryPage(data, data.entries[1]),
+    /Merged with <a href="..\/..\/e\/first\/">First<\/a>\./,
+  );
+});
+
+test("archiving the merge puts both rows back and leaves nothing else changed", () => {
+  const data = merged({
+    merges: [
+      {
+        id: "m-one",
+        a: "first",
+        b: "second",
+        by: "eka",
+        date: "2026-12-31",
+        status: "archived",
+      },
+    ],
+  });
+  assert.deepEqual(board.validate(data), []);
+  const html = pages.indexPage(data, "https://example.org/new");
+  assert.equal((html.match(/<li class="entry">/g) || []).length, 2);
+  assert.doesNotMatch(html, /more/);
+  assert.doesNotMatch(pages.entryPage(data, data.entries[0]), /Merged with/);
+});
+
+test("a merge across two categories keeps a row in each, and each row counts the other", () => {
+  const data = merged({
+    entries: [
+      { slug: "first", ...entry({ title: "First", added: "2026-12-30" }) },
+      {
+        slug: "second",
+        ...entry({
+          title: "Second",
+          url: "https://example.org/b",
+          added: "2026-12-29",
+          category: "reading",
+        }),
+      },
+    ],
+  });
+  const html = pages.indexPage(data, "https://example.org/new");
+  assert.equal((html.match(/<li class="entry">/g) || []).length, 2);
+  assert.equal((html.match(/\+1 more/g) || []).length, 2);
+  assert.match(html, /<a href="p\/eka\/">Eka<\/a>/);
 });
 
 test("every page the board has is in the list", () => {
@@ -1503,7 +1699,7 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
     "build: 7 pages and 5 assets in _site/",
-    "links: 82 local links in 7 pages, 0 problem(s)",
+    "links: 79 local links in 7 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 
