@@ -10,13 +10,6 @@ const { byNewest, mergeGroups, peopleOf } = require("./board");
 
 const REPO = "https://github.com/irvan-putra/semat";
 
-// The most characters that still fit on one line of a row, measured rather than guessed: at the
-// narrowest width the board is read at (390px), the description column is 358px wide, and at 13px
-// the widest font in the stack puts about 6.7px on a character, so about 53 characters fit. The
-// threshold sits under that to leave room for wide glyphs. A description longer than this is the
-// one that gets a caret; a shorter one must not, because a caret over text that already fits
-// opens nothing.
-const DESCRIPTION_LINE = 48;
 const ESCAPES = {
   "&": "&amp;",
   "<": "&lt;",
@@ -126,23 +119,6 @@ function mergesOf(board) {
 }
 
 /**
- * The description on a row: one line when it fits, and a line with a caret when it does not. The
- * caret is a `details` whose `summary` is the text itself, so nothing is written twice: closed it
- * is the one clamped line, open it is the whole sentence, in place, and the row grows only by the
- * text it reveals. It works with no script, and the browser gives it the keyboard for free.
- * @param {any} entry
- */
-function descriptionRow(entry) {
-  const text = escapeHtml(entry.description);
-  if (entry.description.length <= DESCRIPTION_LINE) {
-    return `<p class="description">${text}</p>`;
-  }
-  return `<details class="long">
-<summary class="description">${text}</summary>
-</details>`;
-}
-
-/**
  * One row in a list: the link, the one line that says what it is, and who to thank for it.
  *
  * The row is three short lines and no box: the title with the site it goes to, a clamped line of
@@ -170,7 +146,7 @@ function entryItem(entry, board, base, others) {
       : ` · <a href="${base}e/${entry.slug}/">+${others.length} more</a>`;
   return `<li class="entry">
 <h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a> <span class="where">${icon}${escapeHtml(domain)}</span>${pin}</h3>
-${descriptionRow(entry)}
+<p class="description">${escapeHtml(entry.description)}</p>
 <p class="meta"><a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}c/${category.slug}/">${escapeHtml(category.name)}</a> · <a href="${base}e/${entry.slug}/">feedback</a>${more}</p>
 </li>`;
 }
@@ -269,7 +245,7 @@ function categoriesPage(board, addEntryUrl) {
       ).length;
       return `<li class="entry">
 <h3><a href="${category.slug}/">${escapeHtml(category.name)}</a></h3>
-${descriptionRow({ description: category.description })}
+<p class="description">${escapeHtml(category.description)}</p>
 <p class="meta">${count} link${count === 1 ? "" : "s"}</p>
 </li>`;
     })
@@ -303,7 +279,7 @@ function peoplePage(board, addEntryUrl) {
       ).length;
       return `<li class="entry">
 <h3><a href="${person.handle}/">${escapeHtml(person.name)}</a></h3>
-${person.bio === "" ? "" : descriptionRow({ description: person.bio })}
+${person.bio === "" ? "" : `<p class="description">${escapeHtml(person.bio)}</p>`}
 <p class="meta">${count} link${count === 1 ? "" : "s"}</p>
 </li>`;
     })
@@ -429,8 +405,6 @@ ${feedbackBox(entry.title)}`,
 
 module.exports = {
   addEntryButton,
-  DESCRIPTION_LINE,
-  descriptionRow,
   categoriesPage,
   categoryPage,
   counters,
