@@ -106,7 +106,7 @@ function counters(board, where) {
     current === word
       ? `<span class="here">${one(count, word)}</span>`
       : `<a href="${href}">${one(count, word)}</a>`;
-  const button = add === "" ? "" : ` ${addEntryButton(`${base}g/#adding`)}`;
+  const button = add === "" ? "" : ` ${addEntryButton(`${base}add/`)}`;
   return `<div class="tally">${item(board.entries.length, "link", home)} · ${item(board.categories.length, "category", `${base}c/`)} · ${item(peopleOf(board).length, "person", `${base}p/`)}${button}</div>`;
 }
 
@@ -147,7 +147,7 @@ function entryItem(entry, board, base, others) {
       : ` · <a href="${base}e/${entry.slug}/">+${others.length} more</a>`;
   return `<li class="entry">
 <h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a> <span class="where">${icon}${escapeHtml(domain)}</span>${pin}</h3>
-<p class="description">${escapeHtml(entry.description)}</p>
+${entry.description === undefined ? "" : `<p class="description">${escapeHtml(entry.description)}</p>`}
 <p class="meta"><a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}c/${category.slug}/">${escapeHtml(category.name)}</a> · <a href="${base}e/${entry.slug}/">feedback</a>${more}</p>
 </li>`;
 }
@@ -206,13 +206,13 @@ function counterLine(slug) {
 }
 
 /**
- * The button in the header. It opens the guide's adding section rather than GitHub's editor: the
- * editor is one tap further on, and the tap in between is where a person is told to read
- * CONTRIBUTING.md first and what a direct commit to main means for them.
- * @param {string} href the guide's adding section, from the page it sits on
+ * The button in the header. It opens the form: one box for the link, one of four categories, and
+ * the board reads the rest from the page. The guide is one line further on, for anyone who would
+ * rather write the file by hand.
+ * @param {string} href the form, from the page it sits on
  */
 function addEntryButton(href) {
-  return `<a class="button" href="${escapeHtml(href)}" aria-label="Add an entry, and what the rules are">+</a>`;
+  return `<a class="button" href="${escapeHtml(href)}" aria-label="Add a link">+</a>`;
 }
 
 /**
@@ -395,10 +395,13 @@ function entryPage(board, entry, addEntryUrl) {
     base: "../../",
     nav: counters(board, { base: "../../", add: addEntryUrl }),
     title: `${entry.title}: semat`,
-    description: entry.description,
+    description:
+      entry.description === undefined
+        ? `${entry.title}, a link on semat.`
+        : entry.description,
     body: `<p class="crumb"><a href="../../c/${category.slug}/">${escapeHtml(category.name)}</a></p>
 <h1>${escapeHtml(entry.title)}</h1>
-<p class="description">${escapeHtml(entry.description)}</p>
+${entry.description === undefined ? "" : `<p class="description">${escapeHtml(entry.description)}</p>`}
 <p class="meta"><a href="../../p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
 ${also}
 ${thumb}
@@ -441,6 +444,48 @@ function unmergeBox(board, entry) {
 }
 
 /**
+ * The form: one box for the link and four buttons for the category, and nothing else.
+ *
+ * It is a plain form with no script. Pressing submit is a GET to GitHub's own new-issue screen
+ * with the form's two fields in the address, and the issue form's field ids are `url` and
+ * `category`, so the two sides agree without anything of ours running.
+ * @param {{categories: any[], people: any[], entries: any[]}} board
+ * @param {string} addEntryUrl
+ */
+function addPage(board, addEntryUrl) {
+  const choices = board.categories
+    .map(
+      (category, index) => `<label class="choice">
+<input type="radio" name="category" value="${escapeHtml(category.slug)}"${index === 0 ? " checked" : ""} required>
+<span class="choice-name">${escapeHtml(category.name)}</span> <span class="choice-what">${escapeHtml(category.description)}</span>
+</label>`,
+    )
+    .join("\n");
+  return layout({
+    base: "../",
+    nav: counters(board, { base: "../", add: addEntryUrl }),
+    title: "Add a link: semat",
+    description:
+      "One box for the link, one of four categories, and the board reads the rest from the page.",
+    body: `<h1>Add a link</h1>
+<p class="description">Paste the link and pick one of the four. Nothing else: the board reads the page's own title, description, picture and icon, and writes the entry for you.</p>
+<form class="submit" method="get" action="${REPO}/issues/new">
+<input type="hidden" name="template" value="submit.yml">
+<p class="field"><label for="link">The link</label>
+<input id="link" name="url" type="url" required placeholder="https://" inputmode="url" autocomplete="url" spellcheck="false"></p>
+<fieldset>
+<legend>Category</legend>
+${choices}
+</fieldset>
+<button class="button" type="submit">Submit the link</button>
+</form>
+<p class="note">Submit opens GitHub's own new-issue screen with the link and the category already in it. Press "Submit new issue" there and you are done: a GitHub account is needed, and the pull request the board opens carries your handle.</p>
+<p class="hint">Rather write the file by hand? <a href="../g/#adding">The guide</a> has the fields, the four categories and the template.</p>
+${feedbackBox("the form")}`,
+  });
+}
+
+/**
  * What an entry is, for the person adding one and for the assistant they hand it to. The same rules
  * the build enforces, in the order a person meets them, and a prompt block they can copy rather
  * than retype: the block is plain text on the page, so it reads the same whether it is pasted into
@@ -463,7 +508,7 @@ function guidePage(board, addEntryUrl) {
     "The file has these fields, and nothing else:",
     '- "url": the link, https only.',
     '- "title": 1 to 80 characters.',
-    '- "description": 1 to 400 characters, what it is and why someone here would open it.',
+    '- "description": 1 to 400 characters, what it is. Optional: leave it out rather than invent one, and the row is drawn without it.',
     '- "category": one of tools, reading, events, community. This is a judgement, so say which you picked and why, and let the person agree.',
     '- "uploader": a GitHub handle, letters, digits and single hyphens, 39 characters at most.',
     '- "pinned": optional, true only for the one entry that matters most this week.',
@@ -479,6 +524,7 @@ function guidePage(board, addEntryUrl) {
     description:
       "The shape of an entry file, the fields the build requires, and a prompt to hand your assistant.",
     body: `<h1>What an entry is</h1>
+<p class="description">The quickest way in is the <a href="../add/">form</a>: one box for the link and one of the four categories, and the board reads the rest from the page. This page is the file itself, for anyone who would rather write it by hand, and the rules both paths are held to.</p>
 <p class="description">An entry is one file in <code>data/entries/</code>. The file name is the slug: lowercase letters, digits and dashes. One link is one entry, so if a file already names the same link, edit that file rather than adding a second one.</p>
 <h2>The fields</h2>
 <table class="fields">
@@ -486,7 +532,7 @@ function guidePage(board, addEntryUrl) {
 <tbody>
 <tr><td><code>url</code></td><td>The link. https only, with a host that has a dot.</td></tr>
 <tr><td><code>title</code></td><td>1 to 80 characters.</td></tr>
-<tr><td><code>description</code></td><td>1 to 400 characters: what it is, and why someone here would open it.</td></tr>
+<tr><td><code>description</code></td><td>Optional, 1 to 400 characters: what it is. The form does not ask for it: the board reads it from the page, and a page with none leaves it out.</td></tr>
 <tr><td><code>category</code></td><td>One of the four below.</td></tr>
 <tr><td><code>uploader</code></td><td>Your GitHub handle: letters, digits and single hyphens, not at either end, 39 at most.</td></tr>
 <tr><td><code>pinned</code></td><td>Optional. True only for the entry that matters most this week.</td></tr>
@@ -500,8 +546,9 @@ function guidePage(board, addEntryUrl) {
 </table>
 <p>A category is a judgement rather than a fact. Pick one, and the pull request is where it gets agreed.</p>
 <h2 id="adding">Adding one</h2>
-<p>Read <a href="${escapeHtml(`${REPO}/blob/main/CONTRIBUTING.md`)}">CONTRIBUTING.md</a> first: it says what a change here has to be, and it is the one document a pull request is held to.</p>
-<p>Then open the template in GitHub's editor and fill it in. The button gives the file a name of its own, so two people never land on the same path; renaming it to something readable is optional.</p>
+<p><a class="button" href="../add/">Add a link</a></p>
+<p>Paste the link, pick one of the four categories and press submit. GitHub asks you to sign in, then takes the link and the category on its own new-issue screen, and the board does the rest: it reads the page's title, description, picture and icon, writes the entry and opens a pull request with your handle on it.</p>
+<p>Rather write the file by hand? Read <a href="${escapeHtml(`${REPO}/blob/main/CONTRIBUTING.md`)}">CONTRIBUTING.md</a> first: it says what a change here has to be, and it is the one document a pull request is held to. Then open the template in GitHub's editor; the button gives the file a name of its own, so two people never land on the same path.</p>
 <p><a class="button" href="${escapeHtml(addEntryUrl)}" data-add-entry>Open the template in GitHub</a></p>
 <p>What happens after that depends on your access, and GitHub decides it rather than this page. If you have write access to the repository, the editor saves the file straight to <code>main</code>: that is the owner's path, and it is a commit rather than a pull request. If you do not, GitHub forks the repository and opens a pull request for you, and the review and the checks happen there. Almost everyone takes the second path.</p>
 <p>Either way, <code>npm run check</code> runs on the change: an entry that breaks a rule fails the build by name, and the site is not published until it passes.</p>
@@ -517,6 +564,7 @@ ${feedbackBox("the guide")}`,
 
 module.exports = {
   addEntryButton,
+  addPage,
   categoriesPage,
   categoryPage,
   counters,

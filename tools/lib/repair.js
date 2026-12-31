@@ -262,7 +262,11 @@ async function fillFromPage(options) {
     // the build anyway (31 December 2026).
     for (const key of LOADER_ONLY) delete written[key];
     const took = [];
-    if (entry.title === template.title && page.title !== "") {
+    // A title that is the entry's own link is the submission's stand-in for a page that could not
+    // be read on the day, so a page that now gives a title replaces it. Nothing a person typed is
+    // replaced, and the template's placeholder is the other way a title can be nobody's words.
+    const standIn = entry.title === template.title || entry.title === entry.url;
+    if (standIn && page.title !== "") {
       written.title = page.title;
       took.push("title");
     }

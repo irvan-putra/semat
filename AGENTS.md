@@ -22,6 +22,17 @@ You most likely cannot, and that is fine: reading the board needs no access at a
   for, leaves the checks passing, and keeps the entry honest: a real link, a description that says
   what the thing is rather than what it promises, and a category that a person would agree with.
 
+## How a link arrives
+
+A person adds one at <https://vanipy.com/semat/add/>: one box for the link, one of the four
+categories, and nothing else. That page sends them to GitHub's own new-issue screen with the two
+answers already in it, and `.github/workflows/submit.yml` reads the page once, writes
+`data/entries/<slug>.json` complete and opens the pull request with their handle on it.
+
+Writing the file by hand is still the path for anything the form cannot say, and it is the shape
+below. The repair pass fills a hand-written entry's title, description, image and icon from the
+page once, when it lands.
+
 ## Files
 
 - `data/entries/<slug>.json`: one file per link. This is the only place a link goes.
@@ -51,7 +62,8 @@ rather than dropping it.
 
 - `url`: required. https only, with a host that has a dot.
 - `title`: required, 1 to 80 characters.
-- `description`: required, 1 to 400 characters. What it is, not a slogan.
+- `description`: optional, 1 to 400 characters when it is there. What it is, not a slogan. The form
+  does not ask for it: the board reads it from the page, and a page with none leaves it out.
 - `category`: required, one of `tools`, `reading`, `events`, `community`. A judgement rather than a
   fact: pick one and let the person you are working for agree.
 - `uploader`: required. A GitHub handle: letters, digits and single hyphens, not at either end, 39
