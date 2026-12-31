@@ -166,14 +166,8 @@ names.
 One line per open item, each pointing at the issue that carries it: what it says, what done looks
 like, and what is still open to decide.
 
-- [#6 CONTRIBUTING.md carries two top-level headings, so the deploy cannot build](https://github.com/irvan-putra/semat/issues/6)
-- [#7 The accent colour is declared after the heading rule it overrides](https://github.com/irvan-putra/semat/issues/7)
-- [#8 yamllint reads the dependencies npm install puts at the root](https://github.com/irvan-putra/semat/issues/8)
-- [#9 The repository has no package-lock.json, so npm resolves the tree on every run](https://github.com/irvan-putra/semat/issues/9)
-- [#10 The README says the board goes live after a click that does not exist](https://github.com/irvan-putra/semat/issues/10)
-- [#12 Entries that cannot collide, and cards that fill themselves from the page they link to](https://github.com/irvan-putra/semat/issues/12)
-- [#14 A list as dense as Hacker News, and a merge between two entries](https://github.com/irvan-putra/semat/issues/14): the plan is at <https://vanipy.com/kaji/semat-density-and-merge/>
 - [#15 An entry should be a URL, and everything else derived](https://github.com/irvan-putra/semat/issues/15): his idea, recorded and not started
+- [#16 Unmerge two entries from the page, not only by editing the file](https://github.com/irvan-putra/semat/issues/16): the half of the merge direction that has not been built
 
 ## AI
 
