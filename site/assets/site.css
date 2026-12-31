@@ -240,6 +240,12 @@ h3 {
   border-top: 1px solid var(--line);
 }
 
+/* A heading reached by a link, which is how the + arrives, keeps clear of the header bar above it
+   instead of landing under it. */
+h2[id] {
+  scroll-margin-top: 3.5rem;
+}
+
 /* The guide: a page of rules and one copyable prompt, set as prose rather than as a list of
    settings, because a person reads it once and their assistant reads it every time. */
 .hint {

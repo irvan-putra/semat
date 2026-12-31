@@ -106,7 +106,7 @@ function counters(board, where) {
     current === word
       ? `<span class="here">${one(count, word)}</span>`
       : `<a href="${href}">${one(count, word)}</a>`;
-  const button = add === "" ? "" : ` ${addEntryButton(add)}`;
+  const button = add === "" ? "" : ` ${addEntryButton(`${base}g/#adding`)}`;
   return `<div class="tally">${item(board.entries.length, "link", home)} · ${item(board.categories.length, "category", `${base}c/`)} · ${item(peopleOf(board).length, "person", `${base}p/`)}${button}</div>`;
 }
 
@@ -206,10 +206,13 @@ function counterLine(slug) {
 }
 
 /**
- * @param {string} url the new-file page, skeleton and file name already in it
+ * The button in the header. It opens the guide's adding section rather than GitHub's editor: the
+ * editor is one tap further on, and the tap in between is where a person is told to read
+ * CONTRIBUTING.md first and what a direct commit to main means for them.
+ * @param {string} href the guide's adding section, from the page it sits on
  */
-function addEntryButton(url) {
-  return `<a class="button" href="${escapeHtml(url)}" data-add-entry aria-label="Add an entry">+</a>`;
+function addEntryButton(href) {
+  return `<a class="button" href="${escapeHtml(href)}" aria-label="Add an entry, and what the rules are">+</a>`;
 }
 
 /**
@@ -464,8 +467,12 @@ function guidePage(board, addEntryUrl) {
 <tbody>${categories}</tbody>
 </table>
 <p>A category is a judgement rather than a fact. Pick one, and the pull request is where it gets agreed.</p>
-<h2>Adding one</h2>
-<p>Press the <strong>+</strong> at the top of the page and fill in the file, or open <code>data/entries/</code> and write it yourself. Either way it arrives as a pull request, and the checks on that pull request are what a wrong entry fails against.</p>
+<h2 id="adding">Adding one</h2>
+<p>Read <a href="${escapeHtml(`${REPO}/blob/main/CONTRIBUTING.md`)}">CONTRIBUTING.md</a> first: it says what a change here has to be, and it is the one document a pull request is held to.</p>
+<p>Then open the template in GitHub's editor and fill it in. The button gives the file a name of its own, so two people never land on the same path; renaming it to something readable is optional.</p>
+<p><a class="button" href="${escapeHtml(addEntryUrl)}" data-add-entry>Open the template in GitHub</a></p>
+<p>What happens after that depends on your access, and GitHub decides it rather than this page. If you have write access to the repository, the editor saves the file straight to <code>main</code>: that is the owner's path, and it is a commit rather than a pull request. If you do not, GitHub forks the repository and opens a pull request for you, and the review and the checks happen there. Almost everyone takes the second path.</p>
+<p>Either way, <code>npm run check</code> runs on the change: an entry that breaks a rule fails the build by name, and the site is not published until it passes.</p>
 <h2>If your assistant is doing it</h2>
 <p>Copy this and paste it with your link. It says the same rules the build enforces, so an assistant that follows it produces a file the checks accept.</p>
 <div class="prompt">

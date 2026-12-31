@@ -1128,7 +1128,10 @@ test("the header carries the three counts and the button, and a count is plain o
   assert.match(head, /<span class="here">1 link<\/span>/);
   assert.match(head, /<a href="c\/">2 categories<\/a>/);
   assert.match(head, /<a href="p\/">1 person<\/a>/);
-  assert.match(head, /class="button"[^>]*aria-label="Add an entry">\+<\/a>/);
+  assert.match(
+    head,
+    /class="button"[^>]*aria-label="Add an entry, and what the rules are">\+<\/a>/,
+  );
 
   const categories = pages.categoriesPage(data, "https://example.org/new");
   const categoriesHead = categories.slice(
@@ -1159,7 +1162,10 @@ test("every page carries the button when the url is known, and the counts alone 
     pages.personPage(data, data.people[0], url),
     pages.entryPage(data, data.entries[0], url),
   ]) {
-    assert.match(page, /aria-label="Add an entry">\+<\/a>/);
+    assert.match(
+      page,
+      /aria-label="Add an entry, and what the rules are">\+<\/a>/,
+    );
   }
   const withoutUrl = pages.categoriesPage(data);
   assert.match(withoutUrl, /<div class="tally">/);
@@ -1652,10 +1658,22 @@ test("an entry naming someone with no profile still has a page, under their hand
   assert.doesNotMatch(html, /<p class="note"><\/p>/);
 });
 
-test("the board page carries the button that starts an entry", () => {
+test("the button in the header opens the guide's adding section, and the template is one tap on", () => {
   const html = pages.indexPage(boardOf(), "https://example.org/new?x=1");
-  assert.match(html, /aria-label="Add an entry">\+<\/a>/);
-  assert.match(html, /href="https:\/\/example.org\/new\?x=1"/);
+  assert.match(
+    html,
+    /aria-label="Add an entry, and what the rules are">\+<\/a>/,
+  );
+  assert.match(html, /href="g\/#adding"/);
+  // The editor is on the guide, not in the header: the tap in between is where the rules are read.
+  assert.doesNotMatch(html, /example\.org\/new/);
+  const guide = pages.guidePage(boardOf(), "https://example.org/new?x=1");
+  assert.match(guide, /<h2 id="adding">Adding one<\/h2>/);
+  assert.match(
+    guide,
+    /href="https:\/\/example.org\/new\?x=1"[^>]*data-add-entry/,
+  );
+  assert.match(guide, /blob\/main\/CONTRIBUTING\.md/);
 });
 
 test("the button's link is GitHub's new-file page for the entries directory", () => {
@@ -2167,7 +2185,7 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
     "build: 8 pages and 6 assets in _site/",
-    "links: 89 local links in 8 pages, 0 problem(s)",
+    "links: 97 local links in 8 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 
