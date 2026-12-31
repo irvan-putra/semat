@@ -4,7 +4,7 @@ Semat is a web board for a group's shared links, built because a busy chat scrol
 away. Anyone in the group posts a link with a short description, a GitHub repository or something
 already live, and semat keeps it in one place with a place for feedback underneath. Nothing
 appears on the board until someone approves it, so shop links and spam never land, and the entries
-can be read grouped by category or by who posted them. The chat stays the conversation; semat is
+can be read as one list, with each entry's category beside its date, or by who posted them. The chat stays the conversation; semat is
 the record that does not get buried.
 
 The board: <https://vanipy.com/semat/>, published by GitHub Pages from every push to `main`
@@ -55,6 +55,15 @@ dependency; the pages are plain HTML, one stylesheet and a few small scripts.
 - `data/people/` one JSON file per person, the file name is their handle.
 - `data/categories.json` the categories, in the order the board shows them.
 - `data/merges.json` the entries that are the same thing, one record per pair. Absent on a board that has never merged anything.
+
+The board is one list: pinned entries first, then newest first, with no section per category. A row is
+the title with its site beside it, one line of description, then the person, the date, the category
+and the way into the entry's own page. A description longer than one line carries a caret that opens
+it in place: the row holds a `details` whose `summary` is the text itself, so the board needs no
+script for it and the sentence is written once. The caret is there only on a description of more
+than 48 characters, which is about what one line holds at the narrowest width the board is read at;
+a shorter description is a plain line, because a caret over text that already fits opens nothing.
+
 - `data/entry-template.json` the skeleton the **Add an entry** button puts in GitHub's editor, and
   the file the tests check stays valid once its placeholders are replaced.
 
@@ -89,8 +98,8 @@ the file so the reason for the merge stays readable, and deleting it outright is
 with less history.
 
 The numbers stay honest: the count of links is the number of entry files, a merged row says how many
-it stands for, and a category page lists what is filed under it. A merge across two categories keeps
-a row in each, and each row counts the other.
+it stands for, and a category page lists what is filed under it. A merge across two categories is one
+row on the board and a row on each of the two category pages, each counting the other.
 
 ## Comments
 
