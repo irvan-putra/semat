@@ -23,6 +23,10 @@ const path = require("path");
 const { ENTRIES_DIR, loadBoard } = require("./board");
 
 const MAX_STEM = 40;
+// How many pages one run reads. A merge should not turn into a burst of requests to other
+// people's sites: the entries that have waited longest are read first, and the rest wait for the
+// next run, which keeps one fetch per entry and no more than a handful at a time.
+const FETCH_LIMIT = 5;
 const TEMPLATE = path.join("data", "entry-template.json");
 const ENTITIES = {
   "&amp;": "&",
@@ -66,16 +70,23 @@ function freeName(wanted, taken) {
 }
 
 /**
+ * Oldest first, then by slug so the order never depends on the file system.
+ * @param {any} left
+ * @param {any} right
+ */
+function byOldest(left, right) {
+  return left.added === right.added
+    ? left.slug.localeCompare(right.slug)
+    : left.added.localeCompare(right.added);
+}
+
+/**
  * The entries that name a link another entry already names, oldest first so the entry that was
  * there first is the one the others are compared with.
  * @param {{entries: any[]}} board
  */
 function duplicateLinks(board) {
-  const oldest = [...board.entries].sort((left, right) =>
-    left.added === right.added
-      ? left.slug.localeCompare(right.slug)
-      : left.added.localeCompare(right.added),
-  );
+  const oldest = [...board.entries].sort(byOldest);
   const first = new Map();
   const duplicates = [];
   for (const entry of oldest) {
@@ -204,7 +215,7 @@ function clean(text) {
  * carries as the template's placeholder, and the image and the icon it has none of yet. Nothing a
  * person typed is replaced. The date the page was read goes into the entry, so no page is read
  * twice, and a page that gave nothing is not read again either.
- * @param {{root: string, fetchPage: (url: string) => Promise<string | null>, write: boolean, today?: string}} options
+ * @param {{root: string, fetchPage: (url: string) => Promise<string | null>, write: boolean, today?: string, limit?: number}} options
  */
 async function fillFromPage(options) {
   const template = JSON.parse(
@@ -214,9 +225,12 @@ async function fillFromPage(options) {
     options.today === undefined
       ? new Date().toISOString().slice(0, 10)
       : options.today;
+  const limit = options.limit === undefined ? FETCH_LIMIT : options.limit;
+  const waiting = loadBoard(options.root)
+    .entries.filter((entry) => entry.fetched === undefined)
+    .sort(byOldest);
   const filled = [];
-  for (const entry of loadBoard(options.root).entries) {
-    if (entry.fetched !== undefined) continue;
+  for (const entry of waiting.slice(0, limit)) {
     const html = await options.fetchPage(entry.url);
     if (html === null) {
       filled.push({
@@ -261,7 +275,7 @@ async function fillFromPage(options) {
       ...(options.write === true ? { wrote: true } : {}),
     });
   }
-  return filled;
+  return { filled, left: waiting.length - limit < 0 ? 0 : waiting.length - limit };
 }
 
 /**
@@ -279,21 +293,25 @@ async function repairNames(options) {
           git: options.git,
           write,
         });
-  const filled = await fillFromPage({
+  const { filled, left } = await fillFromPage({
     root: options.root,
     fetchPage: options.fetchPage,
     write,
     today: options.today,
+    limit: options.limit,
   });
   return {
     duplicates: duplicateLinks(loadBoard(options.root)),
     filled,
+    left,
     renames,
   };
 }
 
 module.exports = {
   absolute,
+  byOldest,
+  FETCH_LIMIT,
   duplicateLinks,
   fillFromPage,
   freeName,
