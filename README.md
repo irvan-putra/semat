@@ -17,6 +17,15 @@ An entry is a pull request that adds one file to `data/entries/`. The review is 
 what lands has been read by a person, and a sales link or a post with nothing behind it gets
 closed instead of merged.
 
+The file, the fields and the four categories are also on the site at
+[vanipy.com/semat/g/](https://vanipy.com/semat/g/), with a prompt you can copy for an assistant.
+The same rules are in [AGENTS.md](AGENTS.md), which is what to point an assistant at. Working with
+an assistant changes who types the file, not what the file has to be: one link is one entry, the
+file name is the slug, the category is a judgement the pull request agrees, and there is no date to
+fill in because the commit that adds the file is the date.
+
+If you would rather write the file yourself:
+
 1. Press **Add an entry** on the board, or open `data/entries/<slug>.json` yourself. The button
    opens GitHub's new-file page with `data/entry-template.json` already in the box, so the shape is
    there and the only work is the fields. The slug is the file name in lowercase letters, digits
@@ -166,8 +175,17 @@ names.
 One line per open item, each pointing at the issue that carries it: what it says, what done looks
 like, and what is still open to decide.
 
+- [#3 Turn a pasted chat message into an entry file](https://github.com/irvan-putra/semat/issues/3)
+- [#4 Publish the whole board as one JSON file](https://github.com/irvan-putra/semat/issues/4)
+- [#5 Narrow the board by typing in it](https://github.com/irvan-putra/semat/issues/5)
+- [#6 CONTRIBUTING.md carries two top-level headings, so the deploy cannot build](https://github.com/irvan-putra/semat/issues/6)
+- [#7 The accent colour is declared after the heading rule it overrides](https://github.com/irvan-putra/semat/issues/7)
+- [#8 yamllint reads the dependencies npm install puts at the root](https://github.com/irvan-putra/semat/issues/8)
+- [#9 The repository has no package-lock.json, so npm resolves the tree on every run](https://github.com/irvan-putra/semat/issues/9)
+- [#10 The README says the board goes live after a click that does not exist](https://github.com/irvan-putra/semat/issues/10)
+- [#12 Entries that cannot collide, and cards that fill themselves from the page they link to](https://github.com/irvan-putra/semat/issues/12)
+- [#14 A list as dense as Hacker News, and a merge between two entries](https://github.com/irvan-putra/semat/issues/14): the plan is at <https://vanipy.com/kaji/semat-density-and-merge/>
 - [#15 An entry should be a URL, and everything else derived](https://github.com/irvan-putra/semat/issues/15): his idea, recorded and not started
-- [#16 Unmerge two entries from the page, not only by editing the file](https://github.com/irvan-putra/semat/issues/16): the half of the merge direction that has not been built
 
 ## AI
 

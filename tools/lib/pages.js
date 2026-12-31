@@ -79,6 +79,7 @@ ${page.body}
 <script src="${page.base}assets/counts.js" defer></script>
 <script src="${page.base}assets/add-entry.js" defer></script>
 <script src="${page.base}assets/images.js" defer></script>
+<script src="${page.base}assets/copy.js" defer></script>
 </body>
 </html>
 `;
@@ -229,6 +230,7 @@ function indexPage(board, addEntryUrl) {
     body: `<div id="entries">
 ${entryList([...pinned, ...rest], board, "")}
 </div>
+<p class="hint"><a href="g/">What an entry is</a>, the four categories, and a prompt for your assistant.</p>
 ${feedbackBox("the board")}`,
   });
 }
@@ -403,6 +405,77 @@ ${feedbackBox(entry.title)}`,
   });
 }
 
+/**
+ * What an entry is, for the person adding one and for the assistant they hand it to. The same rules
+ * the build enforces, in the order a person meets them, and a prompt block they can copy rather
+ * than retype: the block is plain text on the page, so it reads the same whether it is pasted into
+ * an assistant or read by eye.
+ * @param {{categories: any[], entries: any[]}} board
+ * @param {string} addEntryUrl
+ */
+function guidePage(board, addEntryUrl) {
+  const categories = board.categories
+    .map(
+      (category) =>
+        `<tr><td><code>${escapeHtml(category.slug)}</code></td><td>${escapeHtml(category.description)}</td></tr>`,
+    )
+    .join("");
+  const prompt = [
+    "Add this link to semat, the board at https://vanipy.com/semat/ (repository: irvan-putra/semat).",
+    "",
+    "One link is one file: data/entries/<slug>.json, and the file name is the slug, lowercase letters, digits and dashes. If a file already names the same link, edit that file instead of adding another.",
+    "",
+    "The file has these fields, and nothing else:",
+    '- "url": the link, https only.',
+    '- "title": 1 to 80 characters.',
+    '- "description": 1 to 400 characters, what it is and why someone here would open it.',
+    '- "category": one of tools, reading, events, community. This is a judgement, so say which you picked and why, and let the person agree.',
+    '- "uploader": a GitHub handle, letters, digits and single hyphens, 39 characters at most.',
+    '- "pinned": optional, true only for the one entry that matters most this week.',
+    "",
+    "There is no date field. The board dates an entry from the commit that added its file.",
+    "",
+    "Open a pull request against main rather than pushing to it, and say in the pull request what you checked. The checks run on the pull request and a wrong entry fails the build.",
+  ].join("\n");
+  return layout({
+    base: "../",
+    nav: counters(board, { base: "../", add: addEntryUrl }),
+    title: "What an entry is: semat",
+    description:
+      "The shape of an entry file, the fields the build requires, and a prompt to hand your assistant.",
+    body: `<h1>What an entry is</h1>
+<p class="description">An entry is one file in <code>data/entries/</code>. The file name is the slug: lowercase letters, digits and dashes. One link is one entry, so if a file already names the same link, edit that file rather than adding a second one.</p>
+<h2>The fields</h2>
+<table class="fields">
+<thead><tr><th>Field</th><th>What it holds</th></tr></thead>
+<tbody>
+<tr><td><code>url</code></td><td>The link. https only, with a host that has a dot.</td></tr>
+<tr><td><code>title</code></td><td>1 to 80 characters.</td></tr>
+<tr><td><code>description</code></td><td>1 to 400 characters: what it is, and why someone here would open it.</td></tr>
+<tr><td><code>category</code></td><td>One of the four below.</td></tr>
+<tr><td><code>uploader</code></td><td>Your GitHub handle: letters, digits and single hyphens, not at either end, 39 at most.</td></tr>
+<tr><td><code>pinned</code></td><td>Optional. True only for the entry that matters most this week.</td></tr>
+</tbody>
+</table>
+<p>There is no date to fill in. The board dates an entry from the commit that added its file, so a later edit does not move the date.</p>
+<h2>The four categories</h2>
+<table class="fields">
+<thead><tr><th>Category</th><th>What goes there</th></tr></thead>
+<tbody>${categories}</tbody>
+</table>
+<p>A category is a judgement rather than a fact. Pick one, and the pull request is where it gets agreed.</p>
+<h2>Adding one</h2>
+<p>Press the <strong>+</strong> at the top of the page and fill in the file, or open <code>data/entries/</code> and write it yourself. Either way it arrives as a pull request, and the checks on that pull request are what a wrong entry fails against.</p>
+<h2>If your assistant is doing it</h2>
+<p>Copy this and paste it with your link. It says the same rules the build enforces, so an assistant that follows it produces a file the checks accept.</p>
+<div class="prompt">
+<pre id="prompt-block" tabindex="0">${escapeHtml(prompt)}</pre>
+<button type="button" class="button" data-copy="prompt-block">Copy</button>
+</div>
+${feedbackBox("the guide")}`,
+  });
+}
+
 module.exports = {
   addEntryButton,
   categoriesPage,
@@ -411,6 +484,7 @@ module.exports = {
   entryPage,
   escapeHtml,
   formatDate,
+  guidePage,
   indexPage,
   peoplePage,
   personPage,
