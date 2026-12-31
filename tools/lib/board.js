@@ -16,6 +16,8 @@ const ENTRY_KEYS = [
   "description",
   "favicon",
   "fetched",
+  // Written by the loader, never by an author: the name of the file the entry was read from.
+  "fileSlug",
   "image",
   "pinned",
   "slug",
@@ -86,6 +88,10 @@ function loadBoard(root) {
     entries: jsonFiles(entriesDir).map((name) => ({
       slug: path.basename(name, ".json"),
       ...readJson(path.join(entriesDir, name)),
+      // The file name, kept after the spread so a file cannot claim a slug of its own: the
+      // entry's page is at its file's name, and a second file for the same link is how the
+      // board came to show one link twice.
+      fileSlug: path.basename(name, ".json"),
     })),
   };
 }
@@ -297,6 +303,28 @@ function checkEntries(entries, categorySlugs, problems) {
     if (entry.fetched !== undefined && !isDate(entry.fetched)) {
       problems.push(`${label}: "fetched" is the date the page was read`);
     }
+    // A board read from disk always carries fileSlug; a board built in a test by hand may not,
+    // and a fixture is not the thing this check is about.
+    if (entry.fileSlug !== undefined && entry.slug !== entry.fileSlug) {
+      problems.push(
+        `data/entries/${entry.fileSlug}.json: the file declares "slug": "${entry.slug}", and the page is at the file's name, so the two have to be the same`,
+      );
+    }
+  }
+  // One link is one entry. Two files naming the same link put the same row on the board twice,
+  // and it happened: a description edit created a second file and both were kept.
+  const firstByUrl = new Map();
+  for (const entry of [...entries].sort((left, right) =>
+    left.slug.localeCompare(right.slug),
+  )) {
+    const first = firstByUrl.get(entry.url);
+    if (first === undefined) {
+      firstByUrl.set(entry.url, entry.slug);
+      continue;
+    }
+    problems.push(
+      `data/entries/${entry.slug}.json: names the same link as data/entries/${first}.json; one link is one entry`,
+    );
   }
 }
 
