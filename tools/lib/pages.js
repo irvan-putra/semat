@@ -392,6 +392,13 @@ function entryPage(board, entry, addEntryUrl) {
     entry.image === undefined
       ? ""
       : `<p><img class="thumb wide" src="${escapeHtml(entry.image)}" alt="" loading="lazy" data-drop-if-broken></p>`;
+  // The same icon a board row draws, beside the title it belongs to: a page about a link shows the
+  // site it goes to. An entry with no icon draws nothing rather than a hole, and one with an icon
+  // and no share image keeps the icon and loses the thumbnail.
+  const icon =
+    entry.favicon === undefined
+      ? ""
+      : `<img class="favicon" src="${escapeHtml(entry.favicon)}" alt="" width="16" height="16" data-drop-if-broken> `;
   return layout({
     base: "../../",
     nav: counters(board, { base: "../../", add: addEntryUrl }),
@@ -401,7 +408,7 @@ function entryPage(board, entry, addEntryUrl) {
         ? `${entry.title}, a link on semat.`
         : entry.description,
     body: `<p class="crumb"><a href="../../c/${category.slug}/">${escapeHtml(category.name)}</a></p>
-<h1>${escapeHtml(entry.title)}</h1>
+<h1>${icon}${escapeHtml(entry.title)}</h1>
 ${entry.description === undefined ? "" : `<p class="description">${escapeHtml(entry.description)}</p>`}
 <p class="meta"><a href="../../p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
 ${also}

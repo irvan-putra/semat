@@ -3023,3 +3023,59 @@ test("the form fills the issue's title from the link, on load, on every change a
   };
   assert.equal(global.sematSubmit.start(half), null);
 });
+
+test("an entry's page draws the link's icon beside the title, and what it has when it has one of the two", () => {
+  const both = boardOf({
+    entries: [
+      {
+        slug: "an-entry",
+        ...entry({
+          favicon: "https://example.org/f.ico",
+          image: "https://example.org/i.png",
+        }),
+      },
+    ],
+  });
+  const full = pages.entryPage(
+    both,
+    both.entries[0],
+    "https://example.org/new",
+  );
+  assert.match(
+    full,
+    /<h1><img class="favicon" src="https:\/\/example\.org\/f\.ico" alt="" width="16" height="16" data-drop-if-broken> An entry<\/h1>/,
+  );
+  assert.match(full, /class="thumb wide" src="https:\/\/example\.org\/i\.png"/);
+
+  const imageOnly = boardOf({
+    entries: [
+      {
+        slug: "an-entry",
+        ...entry({ image: "https://example.org/i.png" }),
+      },
+    ],
+  });
+  const noIcon = pages.entryPage(
+    imageOnly,
+    imageOnly.entries[0],
+    "https://example.org/new",
+  );
+  assert.doesNotMatch(noIcon, /class="favicon"/);
+  assert.match(noIcon, /class="thumb wide"/);
+
+  const iconOnly = boardOf({
+    entries: [
+      {
+        slug: "an-entry",
+        ...entry({ favicon: "https://example.org/f.ico" }),
+      },
+    ],
+  });
+  const noThumb = pages.entryPage(
+    iconOnly,
+    iconOnly.entries[0],
+    "https://example.org/new",
+  );
+  assert.match(noThumb, /class="favicon"/);
+  assert.doesNotMatch(noThumb, /class="thumb wide"/);
+});

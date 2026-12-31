@@ -330,3 +330,10 @@ h2[id] {
 .submit .choice-what {
   color: var(--quiet);
 }
+
+/* The entry's own page draws the same icon beside its title, where the heading is larger than a
+   row, so it sits on the text rather than under it. */
+h1 .favicon {
+  margin-right: 0.25rem;
+  vertical-align: 0.05em;
+}
