@@ -121,6 +121,7 @@ like, and what is still open to decide.
 - [#8 yamllint reads the dependencies npm install puts at the root](https://github.com/irvan-putra/semat/issues/8)
 - [#9 The repository has no package-lock.json, so npm resolves the tree on every run](https://github.com/irvan-putra/semat/issues/9)
 - [#10 The README says the board goes live after a click that does not exist](https://github.com/irvan-putra/semat/issues/10)
+- [#12 Entries that cannot collide, and cards that fill themselves from the page they link to](https://github.com/irvan-putra/semat/issues/12)
 
 ## AI
 
