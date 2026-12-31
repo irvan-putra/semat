@@ -943,7 +943,7 @@ test("the categories page lists every category with what is filed under it", () 
   assert.match(html, /1 link</);
 });
 
-test("an index row wraps its description instead of cutting it, because there is no page to open", () => {
+test("an index row carries the same caret as a link row: open where the line is longer, none where it fits", () => {
   const data = boardOf({
     categories: [
       {
@@ -952,16 +952,27 @@ test("an index row wraps its description instead of cutting it, because there is
         description:
           "Articles, papers and write-ups that earned their length, and that someone here read twice.",
       },
+      { slug: "events", name: "Events", description: "Meetups and talks." },
     ],
   });
   const categories = pages.categoriesPage(data);
-  assert.match(categories, /<p class="description wrap">Articles, papers/);
+  assert.match(categories, /<details class="long">/);
+  assert.match(categories, /<summary class="description">Articles, papers/);
+  assert.doesNotMatch(categories, /class="description wrap"/);
+  const rows = categories.split('<li class="entry">');
+  const short = rows.find((row) => row.includes("Meetups and talks."));
+  assert.ok(
+    short.includes('<p class="description">'),
+    "a short row is a plain line",
+  );
+  assert.ok(!short.includes("details"), "a short row has no caret");
+
   const people = pages.peoplePage(
     boardOf({
       people: [{ handle: "eka", ...person({ bio: "x".repeat(180) }) }],
     }),
   );
-  assert.match(people, /<p class="description wrap">/);
+  assert.match(people, /<details class="long">/);
 });
 
 test("a person with no profile still gets a row on the people page", () => {

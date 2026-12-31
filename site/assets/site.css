@@ -192,15 +192,6 @@ h3 {
   line-height: 1.4;
 }
 
-/* The two index pages list a category or a person, not a link: their line is the only place the
-   description is read, there is no page behind it to open, so it wraps to as many lines as it
-   needs rather than being cut with no way to see the rest. */
-.entry .description.wrap {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-}
-
 /* A description longer than one line is a `details` whose `summary` is the text itself: closed it
    is the same single line, open it is the whole sentence in place. No script is involved, nothing
    is written twice, and the browser gives the summary the keyboard and the expanded state. The
