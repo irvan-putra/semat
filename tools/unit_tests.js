@@ -1478,6 +1478,67 @@ test("a merge never takes an entry's own page away, and each page names the othe
   );
 });
 
+test("a merged entry carries the way out: the file without its record, ready to paste", () => {
+  const data = merged();
+  const html = pages.entryPage(data, data.entries[0]);
+  assert.match(html, /Undo this merge/);
+  assert.match(
+    html,
+    /The merge is one record in <code>data\/merges\.json<\/code>\. Take it out and the two rows come back; neither entry file changes\./,
+  );
+  // The block is the merge file with this record gone, and it is what the copy button copies.
+  assert.match(html, /<pre id="unmerge-block" tabindex="0">\[\s*\]\s*<\/pre>/);
+  assert.match(
+    html,
+    /data-copy="unmerge-block">Copy the file without this record/,
+  );
+  // GitHub's pre-filled new-file page only works for a file that does not exist, so the second
+  // step is the edit page of the file that does.
+  assert.match(
+    html,
+    /href="https:\/\/github\.com\/irvan-putra\/semat\/edit\/main\/data\/merges\.json"/,
+  );
+  // A board with two merges keeps the other one, and leaves out only this entry's.
+  const two = merged({
+    merges: [
+      ...merged().merges,
+      { id: "m-two", a: "third", b: "fourth", by: "eka", date: "2026-12-30" },
+    ],
+    entries: [
+      ...merged().entries,
+      { slug: "third", ...entry({ title: "Third" }) },
+      {
+        slug: "fourth",
+        ...entry({ title: "Fourth", url: "https://example.org/fourth" }),
+      },
+    ],
+  });
+  const kept = pages.entryPage(two, two.entries[0]);
+  assert.match(kept, /&quot;id&quot;: &quot;m-two&quot;/);
+  assert.doesNotMatch(kept, /&quot;id&quot;: &quot;m-one&quot;/);
+  // An entry that is not merged has no box at all, and an archived merge is not a merge to undo.
+  assert.doesNotMatch(
+    pages.entryPage(boardOf(), boardOf().entries[0]),
+    /Undo this merge/,
+  );
+  const archived = merged({
+    merges: [
+      {
+        id: "m-one",
+        a: "first",
+        b: "second",
+        by: "eka",
+        date: "2026-12-31",
+        status: "archived",
+      },
+    ],
+  });
+  assert.doesNotMatch(
+    pages.entryPage(archived, archived.entries[0]),
+    /Undo this merge/,
+  );
+});
+
 test("archiving the merge puts both rows back and leaves nothing else changed", () => {
   const data = merged({
     merges: [

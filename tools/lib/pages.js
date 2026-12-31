@@ -402,10 +402,42 @@ function entryPage(board, entry, addEntryUrl) {
 <p class="meta"><a href="../../p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
 ${also}
 ${thumb}
+${unmergeBox(board, entry)}
 ${counterLine(entry.slug)}
 <p class="open"><a class="button" href="${escapeHtml(entry.url)}" data-goatcounter-click="/e/${entry.slug}/click" rel="noopener noreferrer">Open the link</a></p>
 ${feedbackBox(entry.title)}`,
   });
+}
+
+/**
+ * The way out of a merge, on the page of each entry it holds together.
+ *
+ * GitHub's pre-filled new-file page only works for a file that does not exist yet, so a merge
+ * cannot be undone by one tap the way an entry can be added. What is offered instead is the same
+ * act in two steps that do not involve writing JSON by hand: the merge file with this record
+ * already gone, ready to copy, and the edit page that file goes into.
+ * @param {{merges?: object[]}} board
+ * @param {{slug: string}} entry
+ * @returns {string} the section, or nothing when the entry is not merged
+ */
+function unmergeBox(board, entry) {
+  const merges = mergesOf(board);
+  const naming = merges.filter(
+    (merge) => merge.a === entry.slug || merge.b === entry.slug,
+  );
+  // An archived merge is one the board has already put back, so there is nothing to undo and no
+  // box. A record naming this entry that is still active is what the box takes out.
+  if (!naming.some((merge) => merge.status !== "archived")) return "";
+  const left = merges.filter((merge) => !naming.includes(merge));
+  return `<section class="unmerge" aria-labelledby="unmerge-heading">
+<h2 id="unmerge-heading">Undo this merge</h2>
+<p>The merge is one record in <code>data/merges.json</code>. Take it out and the two rows come back; neither entry file changes.</p>
+<div class="prompt">
+<pre id="unmerge-block" tabindex="0">${escapeHtml(`${JSON.stringify(left, null, 2)}\n`)}</pre>
+<button type="button" class="button" data-copy="unmerge-block">Copy the file without this record</button>
+</div>
+<p><a class="button" href="${REPO}/edit/main/data/merges.json">Open the merge file</a></p>
+</section>`;
 }
 
 /**
@@ -492,6 +524,7 @@ module.exports = {
   escapeHtml,
   formatDate,
   guidePage,
+  unmergeBox,
   indexPage,
   peoplePage,
   personPage,
