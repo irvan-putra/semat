@@ -15,7 +15,9 @@ the person appears on the board under their handle until they write one.
 
 1. Add `data/entries/<slug>.json` in the shape the README shows. The slug is the file name.
 2. A profile is optional: `data/people/<handle>.json` adds a real name, a sentence about them and
-   their own links. Without one the entry appears under the handle it names.
+   their own links. Without one the entry appears under the handle it names. Nothing needs adding
+   for the card's image and icon: those are read from the page the entry links to, once, when the
+   entry lands.
 3. Open the pull request. `npm run check` runs on it: the entry has to pass every rule in
    `tools/lib/board.js`, and the site has to build.
 

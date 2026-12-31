@@ -75,6 +75,7 @@ ${page.body}
 <script src="${page.base}assets/feedback.js" defer></script>
 <script src="${page.base}assets/counts.js" defer></script>
 <script src="${page.base}assets/add-entry.js" defer></script>
+<script src="${page.base}assets/images.js" defer></script>
 </body>
 </html>
 `;
@@ -103,7 +104,9 @@ function counters(board, where) {
 }
 
 /**
- * One entry in a list: the link, what it is, and who to thank for it.
+ * One entry in a list: the link, what it is, and who to thank for it. The thumbnail and the icon
+ * are the page's own, loaded from the page's own address and never copied into the repository; an
+ * entry whose page gave neither is the plain card it was before.
  * @param {any} entry
  * @param {{categories: any[], people: any[]}} board
  * @param {string} base
@@ -114,10 +117,20 @@ function entryItem(entry, board, base) {
   );
   const person = peopleOf(board).find((item) => item.handle === entry.uploader);
   const pin = entry.pinned === true ? ' <span class="pin">pinned</span>' : "";
+  const thumb =
+    entry.image === undefined
+      ? ""
+      : `<img class="thumb" src="${escapeHtml(entry.image)}" alt="" loading="lazy" data-drop-if-broken>
+`;
+  const icon =
+    entry.favicon === undefined
+      ? ""
+      : `<img class="favicon" src="${escapeHtml(entry.favicon)}" alt="" width="16" height="16" data-drop-if-broken> `;
+  const domain = new URL(entry.url).hostname.replace(/^www\./, "");
   return `<li class="entry">
-<h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a>${pin}</h3>
+${thumb}<h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a>${pin}</h3>
 <p class="description">${escapeHtml(entry.description)}</p>
-<p class="meta"><a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <a href="${base}c/${category.slug}/">${escapeHtml(category.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}e/${entry.slug}/">feedback</a></p>
+<p class="meta">${icon}<span class="domain">${escapeHtml(domain)}</span> · <a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <a href="${base}c/${category.slug}/">${escapeHtml(category.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}e/${entry.slug}/">feedback</a></p>
 </li>`;
 }
 

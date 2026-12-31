@@ -1,18 +1,24 @@
 // The two checks that read files rather than code: the board's data, and the links inside the
-// pages it built.
+// pages it built. A link two entries share is not a problem here: both stay, and the check names
+// the pair so a reviewer sees it before the merge rather than in a log after it.
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
 
 const { loadBoard, validate } = require("./board");
+const { duplicateLinks } = require("./repair");
 
 /**
  * @param {string} root
  */
 function checkEntries(root) {
   const board = loadBoard(root);
-  return { entries: board.entries.length, problems: validate(board) };
+  return {
+    entries: board.entries.length,
+    problems: validate(board),
+    duplicates: duplicateLinks(board),
+  };
 }
 
 /**

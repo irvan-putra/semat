@@ -10,9 +10,11 @@
 // 2. A link. Two entries naming the same URL are two entries, and neither is refused. They already
 //    have two names, so nothing is renamed; the duplicate is reported for a person to look at.
 //
-// And one thing that is filled rather than repaired: an entry that still carries the template's
-// placeholder title or description takes them from the page it links to, once, when it is added.
-// Nothing a person typed is ever replaced, and a page that gives neither leaves the placeholder.
+// And the things that are filled rather than repaired: an entry that still carries the template's
+// placeholder title or description takes them from the page it links to, and the card's preview
+// image and icon come from that same read. Once, when the entry lands: the date it was read is
+// written into the entry, so no page is read a second time. Nothing a person typed is ever
+// replaced, and a page that gives none of it leaves the entry plain.
 "use strict";
 
 const fs = require("fs");
@@ -123,24 +125,63 @@ function restoreOverwritten(options) {
 }
 
 /**
- * What a page says about itself: its title, and the description it gives.
+ * An address as the page gives it, made absolute against the page's own address. A value that
+ * cannot be made absolute, or that is not https, is dropped rather than guessed at: the board is
+ * served over https, and an http image would be blocked by the browser anyway.
+ * @param {string} value
+ * @param {string} [pageUrl]
+ */
+function absolute(value, pageUrl) {
+  const trimmed = value.trim();
+  if (trimmed === "") return "";
+  try {
+    const resolved = new URL(trimmed, pageUrl);
+    return resolved.protocol === "https:" ? resolved.href : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The meta tags a page carries, by name or by property, lowercased so a page that writes
+ * `og:image` in either case is read the same way.
  * @param {string} html
  */
-function parsePage(html) {
+function metaValues(html) {
+  const values = {};
+  const pattern = /<meta[^>]+>/gi;
+  let tag = pattern.exec(html);
+  while (tag !== null) {
+    const key = /(?:name|property)=["']([^"']+)["']/i.exec(tag[0]);
+    const content = /content=["']([^"']*)["']/i.exec(tag[0]);
+    if (key !== null && content !== null) {
+      values[key[1].toLowerCase()] = content[1];
+    }
+    tag = pattern.exec(html);
+  }
+  return values;
+}
+
+/**
+ * What a page says about itself: its title, the description it gives, its preview image and its
+ * icon. The last two are resolved against the page's own address, so a relative path means what it
+ * means on that page.
+ * @param {string} html
+ * @param {string} [pageUrl]
+ */
+function parsePage(html, pageUrl) {
   const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
-  const description =
-    /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i.exec(
-      html,
-    ) ||
-    /<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i.exec(
-      html,
-    ) ||
-    /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']*)["']/i.exec(
-      html,
-    );
+  const meta = metaValues(html);
+  const icon = /<link[^>]+rel=["'][^"']*icon[^"']*["'][^>]*>/i.exec(html);
+  const iconHref =
+    icon === null ? null : /href=["']([^"']*)["']/i.exec(icon[0]);
+  const description = meta.description ?? meta["og:description"] ?? "";
+  const image = meta["og:image"] ?? meta["twitter:image"] ?? "";
   return {
     title: title === null ? "" : clean(title[1]),
-    description: description === null ? "" : clean(description[1]),
+    description: clean(description),
+    image: absolute(image, pageUrl),
+    favicon: iconHref === null ? "" : absolute(iconHref[1], pageUrl),
   };
 }
 
@@ -159,68 +200,65 @@ function clean(text) {
 }
 
 /**
- * One field, filled from the page or left as it is: a value somebody typed is never replaced, and a
- * page that gave nothing leaves the placeholder.
- * @param {string} current what the entry says now
- * @param {string} placeholder what the template says
- * @param {string} fromPage what the page said, or "" when it said nothing
+ * What one page gave, taken into the entry it links to: the title and the description it still
+ * carries as the template's placeholder, and the image and the icon it has none of yet. Nothing a
+ * person typed is replaced. The date the page was read goes into the entry, so no page is read
+ * twice, and a page that gave nothing is not read again either.
+ * @param {{root: string, fetchPage: (url: string) => Promise<string | null>, write: boolean, today?: string}} options
  */
-function filledValue(current, placeholder, fromPage) {
-  if (current !== placeholder) return current;
-  if (fromPage === "") return current;
-  return fromPage;
-}
-
-/**
- * Fills the template's placeholders in the entries that still carry them, from the page each entry
- * links to. A title or description somebody typed is never replaced, and a page that gives nothing
- * leaves the placeholder where it was.
- * @param {{root: string, fetchPage: (url: string) => Promise<string | null>, write: boolean}} options
- */
-async function fillPlaceholders(options) {
+async function fillFromPage(options) {
   const template = JSON.parse(
     fs.readFileSync(path.join(options.root, TEMPLATE), "utf8"),
   );
+  const today =
+    options.today === undefined
+      ? new Date().toISOString().slice(0, 10)
+      : options.today;
   const filled = [];
   for (const entry of loadBoard(options.root).entries) {
-    const wanted =
-      entry.title === template.title ||
-      entry.description === template.description;
-    if (!wanted) continue;
+    if (entry.fetched !== undefined) continue;
     const html = await options.fetchPage(entry.url);
     if (html === null) {
       filled.push({
         file: `${entry.slug}.json`,
-        why: "the page could not be read, so the placeholders stay",
+        why: "the page could not be read, so it is tried again next time",
       });
       continue;
     }
-    const page = parsePage(html);
-    const title = filledValue(entry.title, template.title, page.title);
-    const description = filledValue(
-      entry.description,
-      template.description,
-      page.description,
-    );
-    if (title === entry.title && description === entry.description) {
-      filled.push({
-        file: `${entry.slug}.json`,
-        why: "the page gave no title or description",
-      });
-      continue;
+    const page = parsePage(html, entry.url);
+    const written = { ...entry };
+    delete written.slug;
+    const took = [];
+    if (entry.title === template.title && page.title !== "") {
+      written.title = page.title;
+      took.push("title");
     }
+    if (entry.description === template.description && page.description !== "") {
+      written.description = page.description;
+      took.push("description");
+    }
+    if (entry.image === undefined && page.image !== "") {
+      written.image = page.image;
+      took.push("image");
+    }
+    if (entry.favicon === undefined && page.favicon !== "") {
+      written.favicon = page.favicon;
+      took.push("favicon");
+    }
+    written.fetched = today;
     if (options.write) {
-      const file = path.join(options.root, ENTRIES_DIR, `${entry.slug}.json`);
-      const written = { ...entry };
-      delete written.slug;
-      written.title = title;
-      written.description = description;
-      fs.writeFileSync(file, `${JSON.stringify(written, null, 2)}\n`);
+      fs.writeFileSync(
+        path.join(options.root, ENTRIES_DIR, `${entry.slug}.json`),
+        `${JSON.stringify(written, null, 2)}\n`,
+      );
     }
     filled.push({
       file: `${entry.slug}.json`,
-      why: "title and description taken from the page",
-      wrote: true,
+      why:
+        took.length === 0
+          ? "nothing taken: the page gave nothing the entry did not already have"
+          : `${took.join(", ")} taken from the page`,
+      ...(options.write === true ? { wrote: true } : {}),
     });
   }
   return filled;
@@ -228,7 +266,7 @@ async function fillPlaceholders(options) {
 
 /**
  * Everything the repair pass would do. With `write`, the renames and the fills happen.
- * @param {{root: string, before?: string, git?: (args: string[]) => string, fetchPage?: Function, write?: boolean}} options
+ * @param {{root: string, before?: string, git?: (args: string[]) => string, fetchPage?: Function, write?: boolean, today?: string}} options
  */
 async function repairNames(options) {
   const write = options.write === true;
@@ -241,10 +279,11 @@ async function repairNames(options) {
           git: options.git,
           write,
         });
-  const filled = await fillPlaceholders({
+  const filled = await fillFromPage({
     root: options.root,
     fetchPage: options.fetchPage,
     write,
+    today: options.today,
   });
   return {
     duplicates: duplicateLinks(loadBoard(options.root)),
@@ -254,9 +293,9 @@ async function repairNames(options) {
 }
 
 module.exports = {
+  absolute,
   duplicateLinks,
-  filledValue,
-  fillPlaceholders,
+  fillFromPage,
   freeName,
   parsePage,
   repairNames,

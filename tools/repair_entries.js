@@ -59,6 +59,7 @@ async function main(options) {
     git: options.git,
     fetchPage: options.fetchPage,
     write,
+    today: new Date().toISOString().slice(0, 10),
   });
   for (const rename of repaired.renames) {
     options.out.log(`${rename.from} -> ${rename.to}: ${rename.why}`);

@@ -14,6 +14,9 @@ const ENTRY_KEYS = [
   "added",
   "category",
   "description",
+  "favicon",
+  "fetched",
+  "image",
   "pinned",
   "slug",
   "title",
@@ -220,6 +223,14 @@ function checkEntries(entries, categorySlugs, problems) {
       problems.push(`${label}: "added" is a date, as 2026-12-30`);
     if (entry.pinned !== undefined && typeof entry.pinned !== "boolean") {
       problems.push(`${label}: "pinned" is true or false`);
+    }
+    for (const field of ["image", "favicon"]) {
+      if (entry[field] !== undefined && !isHttpsUrl(entry[field])) {
+        problems.push(`${label}: "${field}" is not an https address`);
+      }
+    }
+    if (entry.fetched !== undefined && !isDate(entry.fetched)) {
+      problems.push(`${label}: "fetched" is the date the page was read`);
     }
   }
 }

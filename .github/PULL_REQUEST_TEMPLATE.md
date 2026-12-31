@@ -10,6 +10,7 @@ One link, one file. Say in a line what it is if the title does not.
 - [ ] `category` is one of the categories in `data/categories.json`.
 - [ ] `uploader` is your GitHub handle, so the entry shows on your page.
 - [ ] `added` is today's date, as `2026-12-30`.
+- [ ] Nothing to add for the card's image and icon: they are read from the page the entry links to, and an entry whose page gives neither keeps its plain card.
 
 The check on this pull request names the file and the field for anything that is wrong, so read its output rather than guessing.
 

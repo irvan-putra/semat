@@ -37,6 +37,10 @@ closed instead of merged.
 }
 ```
 
+The card's thumbnail and icon are the linked page's own. They are read from that page once, when the
+entry lands, and they are never copied into this repository: the card loads them from the addresses
+the page gives for them. An entry whose page gives neither is the plain card.
+
 A person needs no file of their own to post: an entry that names a handle with no profile appears
 under that handle. `data/people/` adds a real name, a sentence and links, and the board shows every
 entry on that person's page.
@@ -45,7 +49,7 @@ entry on that person's page.
 
 `data/` is the whole board, and `tools/build_site.js` turns it into `_site/`: one page for the
 board, one per category, one per person, and one per entry. There is no framework and no runtime
-dependency; the pages are plain HTML, one stylesheet, and two scripts.
+dependency; the pages are plain HTML, one stylesheet and a few small scripts.
 
 - `data/entries/` one JSON file per entry, the file name is the entry's slug.
 - `data/people/` one JSON file per person, the file name is their handle.

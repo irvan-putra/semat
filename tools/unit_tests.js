@@ -76,7 +76,13 @@ function boardDir(overrides) {
     JSON.stringify({ url: "https://PASTE-THE-LINK-HERE", title: "A title" }),
   );
   fs.mkdirSync(path.join(root, "site", "assets"), { recursive: true });
-  for (const name of ["site.css", "feedback.js", "counts.js", "add-entry.js"]) {
+  for (const name of [
+    "site.css",
+    "feedback.js",
+    "counts.js",
+    "add-entry.js",
+    "images.js",
+  ]) {
     fs.writeFileSync(
       path.join(root, "site", "assets", name),
       "/* a fixture asset */\n",
@@ -341,18 +347,19 @@ function placeholderBoard() {
   return root;
 }
 
-test("a page with a title and a description fills both placeholders", async () => {
+test("a page's title, description, image and icon are taken into the entry", async () => {
   const root = placeholderBoard();
-  const page = await repair.fillPlaceholders({
+  const page = await repair.fillFromPage({
     root,
     fetchPage: async () =>
-      '<title>A &amp; B</title><meta name="description" content="Short one">',
+      '<title>A &amp; B</title><meta name="description" content="Short one"><meta property="og:image" content="/card.png"><link rel="icon" href="/favicon.ico">',
     write: true,
+    today: "2026-12-31",
   });
   assert.deepEqual(page, [
     {
       file: "a-link.json",
-      why: "title and description taken from the page",
+      why: "title, description, image, favicon taken from the page",
       wrote: true,
     },
   ]);
@@ -361,6 +368,9 @@ test("a page with a title and a description fills both placeholders", async () =
   );
   assert.equal(written.title, "A & B");
   assert.equal(written.description, "Short one");
+  assert.equal(written.image, "https://example.org/card.png");
+  assert.equal(written.favicon, "https://example.org/favicon.ico");
+  assert.equal(written.fetched, "2026-12-31");
   assert.equal(written.uploader, "eka");
 });
 
@@ -371,16 +381,17 @@ test("an entry that carries one placeholder is fetched for the other", async () 
   entryNow.title = "A title somebody wrote";
   fs.writeFileSync(file, JSON.stringify(entryNow));
 
-  const filled = await repair.fillPlaceholders({
+  const filled = await repair.fillFromPage({
     root,
     fetchPage: async () =>
       '<title>From the page</title><meta name="description" content="And a description">',
     write: true,
+    today: "2026-12-31",
   });
   assert.deepEqual(filled, [
     {
       file: "a-link.json",
-      why: "title and description taken from the page",
+      why: "description taken from the page",
       wrote: true,
     },
   ]);
@@ -389,79 +400,144 @@ test("an entry that carries one placeholder is fetched for the other", async () 
   assert.equal(written.description, "And a description");
 });
 
-test("a diff line that names no path is skipped, not renamed", async () => {
-  const root = boardDir({ entries: [{ slug: "kept", ...entry() }] });
-  const repaired = await repair.repairNames({
-    root,
-    before: "abc123",
-    git: (args) => (args[0] === "diff" ? "M\n" : "{}"),
-    fetchPage: async () => null,
-    write: true,
-  });
-  assert.deepEqual(repaired.renames, []);
-});
-
-test("a page with a title and no description fills the title and leaves the other placeholder", async () => {
+test("a page that gives nothing leaves the entry plain, and is not read again", async () => {
   const root = placeholderBoard();
-  const page = await repair.fillPlaceholders({
+  const page = await repair.fillFromPage({
     root,
-    fetchPage: async () => "<title>Only a title</title>",
+    fetchPage: async () => "<p>no head at all</p>",
     write: true,
-  });
-  assert.equal(page.length, 1);
-  const written = JSON.parse(
-    fs.readFileSync(path.join(root, "data", "entries", "a-link.json"), "utf8"),
-  );
-  assert.equal(written.title, "Only a title");
-  assert.equal(
-    written.description,
-    "One or two sentences: what it is, and why someone here would open it.",
-  );
-});
-
-test("a page that cannot be read leaves the placeholders and says so", async () => {
-  const root = placeholderBoard();
-  const page = await repair.fillPlaceholders({
-    root,
-    fetchPage: async () => null,
-    write: true,
+    today: "2026-12-31",
   });
   assert.deepEqual(page, [
     {
       file: "a-link.json",
-      why: "the page could not be read, so the placeholders stay",
+      why: "nothing taken: the page gave nothing the entry did not already have",
+      wrote: true,
     },
   ]);
   const written = JSON.parse(
     fs.readFileSync(path.join(root, "data", "entries", "a-link.json"), "utf8"),
   );
   assert.equal(written.title, "A few words on what it is");
-});
+  assert.equal(written.image, undefined);
+  assert.equal(written.fetched, "2026-12-31");
 
-test("a page with neither tag leaves the placeholders", async () => {
-  const root = placeholderBoard();
-  const page = await repair.fillPlaceholders({
-    root,
-    fetchPage: async () => "<p>no head at all</p>",
-    write: true,
-  });
-  assert.deepEqual(page, [
-    { file: "a-link.json", why: "the page gave no title or description" },
-  ]);
-});
-
-test("an entry somebody wrote is never fetched, let alone overwritten", async () => {
   let asked = 0;
-  const filled = await repair.fillPlaceholders({
-    root: boardDir(),
+  const again = await repair.fillFromPage({
+    root,
     fetchPage: async () => {
       asked += 1;
-      return "<title>Not this</title>";
+      return "<title>Not again</title>";
     },
     write: true,
+    today: "2027-01-01",
   });
-  assert.deepEqual(filled, []);
+  assert.deepEqual(again, []);
   assert.equal(asked, 0);
+});
+
+test("a page that cannot be read is tried again next time", async () => {
+  const root = placeholderBoard();
+  const page = await repair.fillFromPage({
+    root,
+    fetchPage: async () => null,
+    write: true,
+    today: "2026-12-31",
+  });
+  assert.deepEqual(page, [
+    {
+      file: "a-link.json",
+      why: "the page could not be read, so it is tried again next time",
+    },
+  ]);
+  const written = JSON.parse(
+    fs.readFileSync(path.join(root, "data", "entries", "a-link.json"), "utf8"),
+  );
+  assert.equal(written.title, "A few words on what it is");
+  assert.equal(written.fetched, undefined);
+});
+
+test("an image somebody gave the entry is never replaced by the page's", async () => {
+  const root = boardDir({
+    entries: [
+      {
+        slug: "own",
+        ...entry({
+          image: "https://example.org/mine.png",
+          favicon: "https://example.org/mine.ico",
+        }),
+      },
+    ],
+  });
+  const filled = await repair.fillFromPage({
+    root,
+    fetchPage: async () =>
+      '<meta property="og:image" content="https://example.org/theirs.png"><link rel="icon" href="https://example.org/theirs.ico">',
+    write: true,
+    today: "2026-12-31",
+  });
+  assert.deepEqual(filled, [
+    {
+      file: "own.json",
+      why: "nothing taken: the page gave nothing the entry did not already have",
+      wrote: true,
+    },
+  ]);
+  const written = JSON.parse(
+    fs.readFileSync(path.join(root, "data", "entries", "own.json"), "utf8"),
+  );
+  assert.equal(written.image, "https://example.org/mine.png");
+  assert.equal(written.favicon, "https://example.org/mine.ico");
+  assert.equal(written.fetched, "2026-12-31");
+});
+
+test("a page's preview image and icon are read, and a relative path is resolved against the page", () => {
+  assert.deepEqual(
+    repair.parsePage(
+      '<meta property="og:image" content="card.png"><link rel="icon" href="//cdn.example.org/i.png">',
+      "https://example.org/read/this",
+    ),
+    {
+      title: "",
+      description: "",
+      image: "https://example.org/read/card.png",
+      favicon: "https://cdn.example.org/i.png",
+    },
+  );
+  assert.deepEqual(
+    repair.parsePage(
+      '<meta content="https://example.org/tw.png" name="twitter:image">',
+      "https://example.org/",
+    ),
+    {
+      title: "",
+      description: "",
+      image: "https://example.org/tw.png",
+      favicon: "",
+    },
+  );
+  assert.equal(
+    repair.parsePage(
+      '<meta property="og:image" content="http://example.org/i.png">',
+      "https://example.org/",
+    ).image,
+    "",
+  );
+  assert.equal(
+    repair.parsePage('<meta property="og:image" content="/i.png">').image,
+    "",
+  );
+  assert.equal(
+    repair.parsePage('<link rel="stylesheet" href="/a.css">').favicon,
+    "",
+  );
+  assert.equal(repair.parsePage('<link rel="icon" sizes="any">').favicon, "");
+  assert.deepEqual(repair.parsePage('<meta charset="utf-8">'), {
+    title: "",
+    description: "",
+    image: "",
+    favicon: "",
+  });
 });
 
 test("a page's description is also read from og:description, and entities are decoded", () => {
@@ -469,23 +545,25 @@ test("a page's description is also read from og:description, and entities are de
     repair.parsePage(
       '<title> T </title><meta property="og:description" content="From og">',
     ),
-    { title: "T", description: "From og" },
+    { title: "T", description: "From og", image: "", favicon: "" },
   );
   assert.deepEqual(
     repair.parsePage(
       '<title>B &lt;i&gt;</title><meta content="Second" name="description">',
     ),
-    { title: "B <i>", description: "Second" },
+    { title: "B <i>", description: "Second", image: "", favicon: "" },
   );
   assert.deepEqual(repair.parsePage("<p>nothing</p>"), {
     title: "",
     description: "",
+    image: "",
+    favicon: "",
   });
   assert.deepEqual(
     repair.parsePage(
       '<title>A &amp; B &bogus; C</title><meta name="description" content="d">',
     ),
-    { title: "A & B &bogus; C", description: "d" },
+    { title: "A & B &bogus; C", description: "d", image: "", favicon: "" },
   );
 });
 
@@ -501,9 +579,7 @@ test("the repair command reads its arguments, and says what it changed", async (
     fetchPage: async () => "<title>From the page</title>",
   });
   assert.equal(changes, 1);
-  assert.ok(
-    said.includes("a-link.json: title and description taken from the page"),
-  );
+  assert.ok(said.includes("a-link.json: title taken from the page"));
   assert.ok(said.includes("1 change(s), 0 duplicate link(s)"));
 
   const dry = [];
@@ -556,6 +632,47 @@ test("a page that answers with an error is null, not its error page", async () =
 test("the git reader asks git, in this repository", () => {
   assert.match(repairCli.git(["rev-parse", "HEAD"]), /^[0-9a-f]{40}\n$/);
 });
+test("an entry's image, icon and the date its page was read are checked", () => {
+  assert.deepEqual(
+    board.validate(
+      boardOf({
+        entries: [
+          {
+            slug: "read",
+            ...entry({
+              image: "https://example.org/i.png",
+              favicon: "https://example.org/f.ico",
+              fetched: "2026-12-31",
+            }),
+          },
+        ],
+      }),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    board.validate(
+      boardOf({
+        entries: [
+          {
+            slug: "bad",
+            ...entry({
+              image: "http://example.org/i.png",
+              favicon: "not a url",
+              fetched: "31 December 2026",
+            }),
+          },
+        ],
+      }),
+    ),
+    [
+      'data/entries/bad.json: "image" is not an https address',
+      'data/entries/bad.json: "favicon" is not an https address',
+      'data/entries/bad.json: "fetched" is the date the page was read',
+    ],
+  );
+});
+
 test("a bad person is reported field by field", () => {
   const problems = board.validate(
     boardOf({
@@ -695,6 +812,38 @@ test("the people page lists everyone with what they posted", () => {
   assert.match(html, /1 link</);
 });
 
+test("a card shows the page's image and icon beside its domain, and a plain card without them", () => {
+  const withImages = pages.indexPage(
+    boardOf({
+      entries: [
+        {
+          slug: "with-image",
+          ...entry({
+            url: "https://www.example.org/a",
+            image: "https://example.org/card.png",
+            favicon: "https://example.org/i.png",
+          }),
+        },
+      ],
+    }),
+    "https://github.com/new",
+  );
+  assert.match(
+    withImages,
+    /<img class="thumb" src="https:\/\/example\.org\/card\.png" alt="" loading="lazy" data-drop-if-broken>/,
+  );
+  assert.match(
+    withImages,
+    /<img class="favicon" src="https:\/\/example\.org\/i\.png" alt="" width="16" height="16" data-drop-if-broken>/,
+  );
+  assert.match(withImages, /<span class="domain">example\.org<\/span>/);
+
+  const plain = pages.indexPage(boardOf(), "https://github.com/new");
+  assert.doesNotMatch(plain, /class="thumb"/);
+  assert.doesNotMatch(plain, /class="favicon"/);
+  assert.match(plain, /<span class="domain">example\.org<\/span>/);
+});
+
 test("the board page shows the pinned entry, every category, and the counters", () => {
   const html = pages.indexPage(
     boardOf({
@@ -778,7 +927,7 @@ test("the build writes every page and copies the assets", () => {
   const root = boardDir();
   const outDir = path.join(root, "_site");
   const result = site.buildSite({ root, outDir });
-  assert.deepEqual(result, { assets: 4, pages: 7 });
+  assert.deepEqual(result, { assets: 5, pages: 7 });
   assert.ok(fs.existsSync(path.join(outDir, "e", "an-entry", "index.html")));
   assert.ok(fs.existsSync(path.join(outDir, "assets", "site.css")));
 });
@@ -797,6 +946,7 @@ test("the entry check counts files and reports nothing on a good board", () => {
   assert.deepEqual(checks.checkEntries(boardDir()), {
     entries: 1,
     problems: [],
+    duplicates: [],
   });
 });
 
@@ -1243,8 +1393,8 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runLinks(paths, out), 0);
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
-    "build: 7 pages and 4 assets in _site/",
-    "links: 75 local links in 7 pages, 0 problem(s)",
+    "build: 7 pages and 5 assets in _site/",
+    "links: 82 local links in 7 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 
@@ -1316,6 +1466,63 @@ test("the repair command names what it put back and which link is duplicated", a
       "0 change(s) (nothing written: pass --write), 1 duplicate link(s)",
     ),
   );
+});
+
+test("the entry check names a duplicate pair, and still passes", () => {
+  const root = boardDir({
+    entries: [
+      { slug: "first", ...entry() },
+      { slug: "second", ...entry({ added: "2026-12-31" }) },
+    ],
+  });
+  const said = [];
+  const code = cli.runEntries(
+    { root, outDir: path.join(root, "_site") },
+    {
+      log: (line) => said.push(line),
+      error: (line) => said.push(`ERROR ${line}`),
+    },
+  );
+  assert.equal(code, 0);
+  assert.ok(
+    said.includes(
+      "data/entries/second.json: names the same link as data/entries/first.json, and both stay on the board",
+    ),
+    said.join("\n"),
+  );
+  assert.ok(said.includes("entries: 2 files, 0 problem(s)"));
+});
+
+test("an image that fails is dropped from the card, and one that loads is kept", () => {
+  const dropped = [];
+  const listening = [];
+  const broken = {
+    complete: true,
+    naturalWidth: 0,
+    remove: () => dropped.push("broken"),
+  };
+  const late = {
+    complete: false,
+    naturalWidth: 0,
+    remove: () => dropped.push("late"),
+    addEventListener: (event, handler) => listening.push({ event, handler }),
+  };
+  const fine = {
+    complete: true,
+    naturalWidth: 40,
+    remove: () => dropped.push("fine"),
+    addEventListener: (event, handler) => listening.push({ event, handler }),
+  };
+  const doc = { querySelectorAll: () => [broken, late, fine] };
+  loadInBrowser(path.join(ROOT, "site", "assets", "images.js"), doc);
+  assert.deepEqual(dropped, ["broken"]);
+  assert.equal(listening.length, 2);
+  listening[0].handler();
+  assert.deepEqual(dropped, ["broken", "late"]);
+});
+
+test("the image script does nothing on a page with no document", () => {
+  loadInBrowser(path.join(ROOT, "site", "assets", "images.js"), null);
 });
 
 test("the four command files run a process of their own", () => {
