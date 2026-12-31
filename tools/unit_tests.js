@@ -640,6 +640,34 @@ test("an entry that carries one placeholder is fetched for the other", async () 
   assert.equal(written.description, "And a description");
 });
 
+test("a fill writes the entry, not what the loader worked out about it", async () => {
+  const root = placeholderBoard();
+  const file = path.join(root, "data", "entries", "a-link.json");
+  await repair.fillFromPage({
+    root,
+    fetchPage: async () =>
+      '<title>From the page</title><meta name="description" content="And a description"><meta property="og:image" content="https://example.org/i.png"><link rel="icon" href="/favicon.ico">',
+    write: true,
+    today: "2026-12-31",
+  });
+  const written = JSON.parse(fs.readFileSync(file, "utf8"));
+  // What the page gave, and the date it was read: those belong to the entry.
+  assert.equal(written.image, "https://example.org/i.png");
+  assert.equal(written.favicon, "https://example.org/favicon.ico");
+  assert.equal(written.fetched, "2026-12-31");
+  // What the loader worked out: the file's own name, the slug, and the date git supplies. A copy
+  // of those in the file goes stale, and the build ignores a typed date anyway.
+  assert.equal(written.fileSlug, undefined);
+  assert.equal(written.slug, undefined);
+  assert.equal(written.added, undefined);
+  // And the board still reads it back as the same entry.
+  const reread = board
+    .loadBoard(root)
+    .entries.find((item) => item.slug === "a-link");
+  assert.equal(reread.image, "https://example.org/i.png");
+  assert.equal(reread.favicon, "https://example.org/favicon.ico");
+});
+
 test("a page that gives nothing leaves the entry plain, and is not read again", async () => {
   const root = placeholderBoard();
   const page = await repair.fillFromPage({

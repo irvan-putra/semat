@@ -27,6 +27,8 @@ const MAX_STEM = 40;
 // people's sites: the entries that have waited longest are read first, and the rest wait for the
 // next run, which keeps one fetch per entry and no more than a handful at a time.
 const FETCH_LIMIT = 5;
+// Read off the board, never written into an entry file.
+const LOADER_ONLY = ["added", "fileSlug", "slug"];
 const TEMPLATE = path.join("data", "entry-template.json");
 const ENTITIES = {
   "&amp;": "&",
@@ -254,7 +256,11 @@ async function fillFromPage(options) {
     }
     const page = parsePage(html, entry.url);
     const written = { ...entry };
-    delete written.slug;
+    // The file carries the entry, not what the loader worked out about it: the name of the file it
+    // was read from, the slug the page is served under, and the date git says it was added. Writing
+    // those back puts a stale copy of a derived value in the entry, and a typed date is ignored by
+    // the build anyway (31 December 2026).
+    for (const key of LOADER_ONLY) delete written[key];
     const took = [];
     if (entry.title === template.title && page.title !== "") {
       written.title = page.title;
