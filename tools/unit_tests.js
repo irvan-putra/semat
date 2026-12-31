@@ -261,6 +261,34 @@ test("a name is a title in lowercase, and a taken name gets a number", () => {
   assert.equal(repair.freeName("a", new Set(["a", "a-2"])), "a-3");
 });
 
+test("a restore whose link the board already has is not written, and the board still builds", async () => {
+  const root = boardDir({ entries: [{ slug: "kept", ...entry() }] });
+  // The overwritten file named the same link as the entry that replaced it: restoring it would
+  // put one link on the board twice, which the board now refuses.
+  const previous = JSON.stringify(entry({ title: "The one that was there" }));
+  const git = (args) =>
+    args[0] === "diff" ? "M\tdata/entries/kept.json\n" : previous;
+  const repaired = await repair.repairNames({
+    root,
+    before: "abc123",
+    git,
+    fetchPage: async () => null,
+    write: true,
+  });
+  assert.deepEqual(repaired.renames, [
+    {
+      from: "data/entries/kept.json",
+      to: null,
+      why: "names a link the board already has, so it was not restored",
+    },
+  ]);
+  assert.deepEqual(fs.readdirSync(path.join(root, "data", "entries")), [
+    "kept.json",
+  ]);
+  assert.deepEqual(board.validate(board.loadBoard(root)), []);
+  site.buildSite({ root, outDir: path.join(root, "_site") });
+});
+
 test("an entry a pull request overwrote comes back under a name of its own", async () => {
   const root = boardDir({ entries: [{ slug: "kept", ...entry() }] });
   const previous = JSON.stringify(
@@ -1873,7 +1901,7 @@ test("the repair command names what it put back and which link is duplicated", a
   });
   assert.ok(
     noted.includes(
-      "data/entries/second.json: names the same link as data/entries/first.json, and both stay on the board",
+      "data/entries/second.json: names the same link as data/entries/first.json, and the board will not build until one of them goes",
     ),
     noted.join("\n"),
   );

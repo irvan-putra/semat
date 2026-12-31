@@ -112,6 +112,10 @@ function restoreOverwritten(options) {
   const taken = new Set(
     fs.readdirSync(dir).map((name) => name.replace(/\.json$/, "")),
   );
+  // A link the board already carries is not restored: two files for one link put the same row on
+  // the page twice, and since #14 the board is not built at all while they do. This is the door
+  // the duplicate came through on 31 December 2026.
+  const present = new Set(loadBoard(options.root).entries.map((e) => e.url));
   const restored = [];
   const changes = options
     .git(["diff", "--name-status", options.before, "HEAD", "--", ENTRIES_DIR])
@@ -121,6 +125,15 @@ function restoreOverwritten(options) {
     if (status !== "M" || !file) continue;
     const previous = options.git(["show", `${options.before}:${file}`]);
     const entry = JSON.parse(previous);
+    if (present.has(entry.url)) {
+      restored.push({
+        from: file,
+        to: null,
+        why: "names a link the board already has, so it was not restored",
+      });
+      continue;
+    }
+    present.add(entry.url);
     const name = freeName(slugify(entry.title, "entry"), taken);
     taken.add(name);
     if (options.write) {

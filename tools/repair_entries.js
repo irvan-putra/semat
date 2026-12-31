@@ -62,7 +62,11 @@ async function main(options) {
     today: new Date().toISOString().slice(0, 10),
   });
   for (const rename of repaired.renames) {
-    options.out.log(`${rename.from} -> ${rename.to}: ${rename.why}`);
+    options.out.log(
+      rename.to === null
+        ? `${rename.from}: ${rename.why}`
+        : `${rename.from} -> ${rename.to}: ${rename.why}`,
+    );
   }
   for (const fill of repaired.filled) {
     options.out.log(`${fill.file}: ${fill.why}`);
@@ -74,7 +78,7 @@ async function main(options) {
   }
   for (const duplicate of repaired.duplicates) {
     options.out.log(
-      `${duplicate.file}: ${duplicate.why}, and both stay on the board`,
+      `${duplicate.file}: ${duplicate.why}, and the board will not build until one of them goes`,
     );
   }
   const changes =
