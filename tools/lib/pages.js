@@ -93,7 +93,6 @@ ${page.body}
 <script src="${page.base}assets/images.js" defer></script>
 <script src="${page.base}assets/copy.js" defer></script>
 <script src="${page.base}assets/shuffle.js" defer></script>
-<script src="${page.base}assets/youtube.js" defer></script>
 </body>
 </html>
 `;
@@ -437,17 +436,15 @@ function youtubeId(url) {
 }
 
 /**
- * The player, as a button: nothing is fetched from YouTube until a reader presses it, because a
- * page nobody plays should send nothing to a site it does not need (Irvan, 1 January 2027). With
- * scripts off the button does nothing and the page's own link is the way to the video.
+ * The player, in the page as it is built: a frame on the no-cookie host, without autoplay, so the
+ * video is there when the page opens and the reader presses YouTube's own play (Irvan,
+ * 1 January 2027: an embed, not a button that has to be pressed first). The page's own link stays
+ * below it, which is the way through with scripts off or a frame that will not load.
  * @param {string} id
  */
 function youtubeEmbed(id) {
-  return `<div class="embed" data-youtube-id="${escapeHtml(id)}">
-<button type="button" class="button" data-youtube-play>Play the video</button>
-<p class="note">Nothing is loaded from YouTube until you press play, and then it comes from the
-no-cookie host.</p>
-</div>`;
+  const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+  return `<div class="embed"><iframe src="${escapeHtml(src)}" title="The video" width="560" height="315" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
 }
 
 /**

@@ -2417,7 +2417,7 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
     "build: 9 pages and 9 assets in _site/",
-    "links: 137 local links in 9 pages, 0 problem(s)",
+    "links: 128 local links in 9 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 
@@ -3596,9 +3596,15 @@ test("a video's page offers a player, and every other page offers none", () => {
     ],
   });
   const video = pages.entryPage(data, data.entries[0]);
-  assert.match(video, /data-youtube-id="jbHYFRskupA"/);
-  assert.match(video, /data-youtube-play/);
-  assert.doesNotMatch(video, /<iframe/);
+  // The frame is in the page the build writes, so it is there when the page opens: no button and
+  // no script stand between a reader and the video (Irvan, 1 January 2027).
+  assert.match(
+    video,
+    /<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/jbHYFRskupA"/,
+  );
+  assert.match(video, /title="The video"/);
+  assert.doesNotMatch(video, /autoplay/);
+  assert.doesNotMatch(video, /data-youtube-play/);
   const site = pages.entryPage(data, data.entries[1]);
   assert.doesNotMatch(site, /data-youtube-play/);
 });
@@ -3610,7 +3616,7 @@ test("every shape of a YouTube address names the same video id", () => {
       ...data.entries[0],
       url,
     });
-    const found = html.match(/data-youtube-id="([^"]*)"/);
+    const found = html.match(/youtube-nocookie\.com\/embed\/([^"]*)"/);
     return found === null ? null : found[1];
   };
   assert.strictEqual(idOf("https://youtu.be/jbHYFRskupA"), "jbHYFRskupA");
@@ -3634,112 +3640,4 @@ test("every shape of a YouTube address names the same video id", () => {
   assert.strictEqual(idOf("https://youtu.be/"), null);
   assert.strictEqual(idOf("https://www.youtube.com/watch?v="), null);
   assert.strictEqual(idOf("not a url"), null);
-});
-
-test("the player is a frame on the no-cookie host, added only when play is pressed", () => {
-  const youtube = require("./../site/assets/youtube.js");
-  const made = [];
-  const doc = {
-    createElement: (tag) => {
-      const node = {
-        tag,
-        setAttribute(name, value) {
-          this[name] = value;
-        },
-      };
-      made.push(node);
-      return node;
-    },
-  };
-  const iframe = youtube.frame("jbHYFRskupA", doc);
-  assert.strictEqual(
-    iframe.src,
-    "https://www.youtube-nocookie.com/embed/jbHYFRskupA",
-  );
-  assert.doesNotMatch(iframe.src, /autoplay/);
-  const added = [];
-  const embed = {
-    getAttribute: () => "jbHYFRskupA",
-    set textContent(value) {
-      this.cleared = value === "";
-    },
-    appendChild(child) {
-      added.push(child);
-    },
-  };
-  youtube.play(embed, doc);
-  assert.strictEqual(added.length, 1);
-  assert.strictEqual(embed.cleared, true);
-  const blank = {
-    getAttribute: () => null,
-    appendChild: () => added.push("no"),
-  };
-  youtube.play(blank);
-  assert.strictEqual(added.length, 1);
-  // With no document handed in, the frame is built on the page's own, which is what the browser
-  // does; a test has to stand one up for it.
-  global.document = doc;
-  try {
-    assert.strictEqual(youtube.frame("jbHYFRskupA").tag, "iframe");
-  } finally {
-    delete global.document;
-  }
-});
-
-test("the page's own button loads the player when it is pressed", () => {
-  const handlers = [];
-  const added = [];
-  const embed = {
-    getAttribute: () => "jbHYFRskupA",
-    textContent: "",
-    appendChild: (child) => added.push(child),
-  };
-  const button = {
-    addEventListener: (name, handler) => handlers.push(handler),
-    closest: () => embed,
-  };
-  loadInBrowser(path.join(ROOT, "site", "assets", "youtube.js"), {
-    querySelectorAll: () => [button],
-    createElement: () => ({
-      setAttribute(name, value) {
-        this[name] = value;
-      },
-    }),
-  });
-  assert.strictEqual(handlers.length, 1);
-  handlers[0]();
-  assert.strictEqual(added.length, 1);
-  assert.strictEqual(
-    added[0].src,
-    "https://www.youtube-nocookie.com/embed/jbHYFRskupA",
-  );
-});
-
-test("a button that is not inside an embed, or in a browser without closest, does nothing", () => {
-  const handlers = [];
-  const button = {
-    addEventListener: (name, handler) => handlers.push(handler),
-  };
-  loadInBrowser(path.join(ROOT, "site", "assets", "youtube.js"), {
-    querySelectorAll: () => [button],
-    createElement: () => ({
-      setAttribute(name, value) {
-        this[name] = value;
-      },
-    }),
-  });
-  handlers[0]();
-  const insideNothing = {
-    addEventListener: (name, handler) => handlers.push(handler),
-    closest: () => null,
-  };
-  loadInBrowser(path.join(ROOT, "site", "assets", "youtube.js"), {
-    querySelectorAll: () => [insideNothing],
-    createElement: () => ({
-      setAttribute(name, value) {
-        this[name] = value;
-      },
-    }),
-  });
-  handlers[1]();
 });
