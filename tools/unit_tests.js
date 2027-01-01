@@ -3282,3 +3282,31 @@ test("the pin is the owner's to set: nothing a submitter is offered mentions it"
     assert.doesNotMatch(text, /pinned/i, `${name} mentions pinning`);
   }
 });
+
+test("a page's title carries the site's name when the two fit in a search result", () => {
+  const html = pages.entryPage(boardOf(), boardOf().entries[0]);
+  assert.match(html, /<title>An entry: semat<\/title>/);
+});
+
+test("a title that fills the tag keeps its whole name and loses the site's name", () => {
+  const long =
+    "Build the future with the Gemini API: New Year Virtual Hackathon";
+  const data = boardOf({
+    entries: [{ slug: "an-entry", ...entry({ title: long }) }],
+  });
+  const html = pages.entryPage(data, data.entries[0]);
+  assert.ok(html.includes(`<title>${long}</title>`), html.slice(0, 300));
+  assert.ok(!html.includes(": semat</title>"));
+});
+
+test("a person's page title follows the same rule", () => {
+  const short = pages.personPage(boardOf(), board.personFor(boardOf(), "eka"));
+  assert.match(short, /<title>Eka: semat<\/title>/);
+  const long =
+    "Andre Elausta the Second of His Name and Keeper of the Long Title";
+  const data = boardOf({
+    people: [{ handle: "eka", ...person({ name: long }) }],
+  });
+  const html = pages.personPage(data, board.personFor(data, "eka"));
+  assert.ok(html.includes(`<title>${long}</title>`), html.slice(0, 300));
+});

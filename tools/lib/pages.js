@@ -49,6 +49,17 @@ function formatDate(value) {
 }
 
 /**
+ * The document title: the page's own name, with the site's name after it when the two fit in the
+ * 70 characters a search result shows. A name that fills the tag keeps itself whole and loses the
+ * suffix: the name is what the page is about, and the site is in the address and the header already.
+ * @param {string} name
+ */
+function documentTitle(name) {
+  const suffix = ": semat";
+  return name.length + suffix.length <= 70 ? name + suffix : name;
+}
+
+/**
  * @param {{base: string, title: string, description: string, body: string, nav: string}} page
  */
 function layout(page) {
@@ -320,7 +331,7 @@ function categoryPage(board, category, addEntryUrl) {
       current: "category",
       add: addEntryUrl,
     }),
-    title: `${category.name}: semat`,
+    title: documentTitle(category.name),
     description: category.description,
     body: `<h1>${escapeHtml(category.name)}</h1>
 <p class="note">${escapeHtml(category.description)}</p>
@@ -364,7 +375,7 @@ function personPage(board, person, addEntryUrl) {
       current: "person",
       add: addEntryUrl,
     }),
-    title: `${person.name}: semat`,
+    title: documentTitle(person.name),
     description: `The links ${person.name} posted to the board.`,
     body: `<h1>${escapeHtml(person.name)}</h1>
 ${person.bio === "" ? "" : `<p class="note">${escapeHtml(person.bio)}</p>`}
@@ -414,7 +425,7 @@ function entryPage(board, entry, addEntryUrl) {
   return layout({
     base: "../../",
     nav: counters(board, { base: "../../", add: addEntryUrl }),
-    title: `${entry.title}: semat`,
+    title: documentTitle(entry.title),
     description:
       entry.description === undefined
         ? `${entry.title}, a link on semat.`
@@ -588,6 +599,7 @@ module.exports = {
   categoryPage,
   counters,
   entryPage,
+  documentTitle,
   escapeHtml,
   formatDate,
   guidePage,
