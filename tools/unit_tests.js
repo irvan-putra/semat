@@ -3156,3 +3156,27 @@ test("an entry's page draws the link's icon beside the title, and what it has wh
   assert.match(noThumb, /class="favicon"/);
   assert.doesNotMatch(noThumb, /class="thumb wide"/);
 });
+
+test("the pin is the owner's to set: nothing a submitter is offered mentions it", () => {
+  // Irvan's decision on #32: pinning is his alone, so a person adding a link never meets it. The
+  // mechanism stays (data/entries/bcindo.json sets it, board.js validates it, pages.js draws it),
+  // and this is the guard that keeps it out of everything a submitter reads.
+  const board = boardOf();
+  const pagesToRead = {
+    guide: pages.guidePage(board, "https://example.org/new"),
+    add: pages.addPage(board, "https://example.org/new"),
+  };
+  for (const [name, html] of Object.entries(pagesToRead)) {
+    assert.doesNotMatch(html, /pinned/i, `the ${name} page mentions pinning`);
+  }
+  const filesToRead = [
+    "AGENTS.md",
+    "data/entry-template.json",
+    ".github/ISSUE_TEMPLATE/submit.yml",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+  ];
+  for (const name of filesToRead) {
+    const text = fs.readFileSync(path.join(ROOT, name), "utf8");
+    assert.doesNotMatch(text, /pinned/i, `${name} mentions pinning`);
+  }
+});

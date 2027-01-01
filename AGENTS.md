@@ -71,7 +71,6 @@ rather than dropping it.
   fact: pick one and let the person you are working for agree.
 - `uploader`: required. A GitHub handle: letters, digits and single hyphens, not at either end, 39
   characters at most.
-- `pinned`: optional, `true` only for the one entry that matters most this week.
 - `image`, `favicon`: optional, https addresses. The build draws a thumbnail from `image`.
 - `fetched`: optional, `YYYY-MM-DD`, the day the page was last read.
 - There is no `added` field. The board dates an entry from the commit that added its file, so a

@@ -522,7 +522,6 @@ function guidePage(board, addEntryUrl) {
     '- "description": 1 to 400 characters, what it is. Optional: leave it out rather than invent one, and the row is drawn without it.',
     '- "category": one of tools, reading, events, community. This is a judgement, so say which you picked and why, and let the person agree.',
     '- "uploader": a GitHub handle, letters, digits and single hyphens, 39 characters at most.',
-    '- "pinned": optional, true only for the one entry that matters most this week.',
     "",
     "There is no date field. The board dates an entry from the commit that added its file.",
     "",
@@ -546,7 +545,6 @@ function guidePage(board, addEntryUrl) {
 <tr><td><code>description</code></td><td>Optional, 1 to 400 characters: what it is. The form does not ask for it: the board reads it from the page, and a page with none leaves it out.</td></tr>
 <tr><td><code>category</code></td><td>One of the four below.</td></tr>
 <tr><td><code>uploader</code></td><td>Your GitHub handle: letters, digits and single hyphens, not at either end, 39 at most.</td></tr>
-<tr><td><code>pinned</code></td><td>Optional. True only for the entry that matters most this week.</td></tr>
 </tbody>
 </table>
 <p>There is no date to fill in. The board dates an entry from the commit that added its file, so a later edit does not move the date.</p>
