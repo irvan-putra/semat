@@ -29,11 +29,12 @@ body:
       # Generated from data/categories.json by `npm run categories --write`; `npm run categories`
       # fails when this is out of date. Do not edit it here.
       # categories:start
-      description: "tools: apps, libraries, services. games: toys, demos, simulators. reading: articles, papers, write-ups. events: meetups, talks, showcases. community: groups, fellows, strangers."
+      description: "tools: apps, libraries, services. games: toys, demos, simulators. reading: articles, papers, write-ups. watching: videos, talks, podcasts. events: meetups, talks, showcases. community: groups, fellows, strangers."
       options:
         - tools
         - games
         - reading
+        - watching
         - events
         - community
       # categories:end

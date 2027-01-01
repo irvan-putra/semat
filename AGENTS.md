@@ -92,6 +92,7 @@ The list below is generated from `data/categories.json` by `npm run categories -
 - `tools`: apps, libraries, services.
 - `games`: toys, demos, simulators.
 - `reading`: articles, papers, write-ups.
+- `watching`: videos, talks, podcasts.
 - `events`: meetups, talks, showcases.
 - `community`: groups, fellows, strangers.
 

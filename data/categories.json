@@ -15,6 +15,11 @@
     "description": "articles, papers, write-ups"
   },
   {
+    "slug": "watching",
+    "name": "Watching",
+    "description": "videos, talks, podcasts"
+  },
+  {
     "slug": "events",
     "name": "Events",
     "description": "meetups, talks, showcases"
