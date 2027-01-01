@@ -2314,7 +2314,7 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
     "build: 9 pages and 7 assets in _site/",
-    "links: 127 local links in 9 pages, 0 problem(s)",
+    "links: 119 local links in 9 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 

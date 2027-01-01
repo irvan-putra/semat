@@ -108,11 +108,7 @@ function counters(board, where) {
       ? `<span class="here">${one(count, word)}</span>`
       : `<a href="${href}">${one(count, word)}</a>`;
   const button = add === "" ? "" : ` ${addEntryButton(`${base}add/`)}`;
-  // The guide, one word beside Add, and no sentence around it: the sentence under the entry list
-  // was removed on Irvan's word, and the guide should not become unreachable because of it. It is
-  // left off its own page, where it would be a link to itself.
-  const guide = current === "guide" ? "" : ` <a href="${base}guide/">Guide</a>`;
-  return `<div class="tally">${item(board.entries.length, "link", home)} · ${item(board.categories.length, "category", `${base}category/`)} · ${item(peopleOf(board).length, "person", `${base}person/`)}${button}${guide}</div>`;
+  return `<div class="tally">${item(board.entries.length, "link", home)} · ${item(board.categories.length, "category", `${base}category/`)} · ${item(peopleOf(board).length, "person", `${base}person/`)}${button}</div>`;
 }
 
 /**
@@ -534,7 +530,7 @@ function guidePage(board, addEntryUrl) {
   ].join("\n");
   return layout({
     base: "../",
-    nav: counters(board, { base: "../", current: "guide", add: addEntryUrl }),
+    nav: counters(board, { base: "../", add: addEntryUrl }),
     title: "What an entry is: semat",
     description:
       "The shape of an entry file, the fields the build requires, and a prompt to hand your assistant.",
