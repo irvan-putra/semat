@@ -81,7 +81,12 @@ function checkSiteLinks(outDir) {
   for (const file of files) {
     for (const link of localLinks(fs.readFileSync(file, "utf8"))) {
       checked += 1;
-      const target = path.join(path.dirname(file), link.split("#")[0]);
+      // A query string is part of the address a page loads, not part of the file's path: the
+      // versioned assets carry ?v=<content hash>, and the file on disk keeps its plain name.
+      const target = path.join(
+        path.dirname(file),
+        link.split("#")[0].split("?")[0],
+      );
       if (!fs.existsSync(target)) {
         problems.push(
           `${path.relative(outDir, file)}: ${link} does not resolve`,

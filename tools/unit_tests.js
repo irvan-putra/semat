@@ -3735,3 +3735,45 @@ test("a page whose document cannot be queried for marked lists still shuffles it
   const doc = { getElementById: () => ({ querySelector: () => board }) };
   assert.deepStrictEqual(shuffle.lists(doc), [board]);
 });
+
+test("an asset's version comes from its bytes, so a changed file gets a new address", () => {
+  const dir = tempDir();
+  fs.writeFileSync(path.join(dir, "one.js"), "same bytes");
+  fs.writeFileSync(path.join(dir, "two.js"), "same bytes");
+  fs.writeFileSync(path.join(dir, "three.js"), "other bytes");
+  assert.equal(
+    pages.assetVersion(dir, "one.js"),
+    pages.assetVersion(dir, "two.js"),
+  );
+  assert.notEqual(
+    pages.assetVersion(dir, "one.js"),
+    pages.assetVersion(dir, "three.js"),
+  );
+  assert.match(pages.assetVersion(dir, "one.js"), /^[0-9a-f]{8}$/);
+});
+
+test("every asset a page loads is addressed by its own version", () => {
+  const assets = fs.readdirSync(path.join(ROOT, "site", "assets")).sort();
+  const html = pages.indexPage(
+    boardOf({ people: [], entries: [{ slug: "an-entry", ...entry() }] }),
+  );
+  for (const name of assets) {
+    assert.ok(
+      html.includes(
+        `assets/${name}?v=${pages.assetVersion(path.join(ROOT, "site", "assets"), name)}`,
+      ),
+      `${name} is loaded without its version`,
+    );
+  }
+});
+
+test("a link that carries a query string still resolves to the file on disk", () => {
+  const outDir = tempDir();
+  fs.mkdirSync(path.join(outDir, "assets"));
+  fs.writeFileSync(path.join(outDir, "assets", "site.css"), "body{}");
+  fs.writeFileSync(
+    path.join(outDir, "index.html"),
+    '<link rel="stylesheet" href="assets/site.css?v=1234abcd">',
+  );
+  assert.deepEqual(checks.checkSiteLinks(outDir).problems, []);
+});

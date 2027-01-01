@@ -6,9 +6,41 @@
 // the built pages and fails a link that does not resolve, which is what keeps that honest.
 "use strict";
 
+const { createHash } = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+
 const { byNewest, mergeGroups, peopleOf, personFor } = require("./board");
 
 const REPO = "https://github.com/irvan-putra/semat";
+
+// Every asset a page loads is named with the first eight characters of the file's own sha256, so
+// its address changes when its content does. The server tells browsers to keep an asset for ten
+// minutes, and on 1 January 2027 that was long enough for Irvan to reload the people page and
+// still run the old shuffle.js: the deploy was right and his copy was not. A version taken from
+// the bytes cannot go stale, and it costs one read per page rather than a build step.
+const SITE_ASSETS = path.join(__dirname, "..", "..", "site", "assets");
+
+/**
+ * The version an asset's address carries: the first eight characters of its sha256.
+ * @param {string} dir the directory the asset is in
+ * @param {string} name the asset's file name
+ */
+function assetVersion(dir, name) {
+  return createHash("sha256")
+    .update(fs.readFileSync(path.join(dir, name)))
+    .digest("hex")
+    .slice(0, 8);
+}
+
+/**
+ * The address a page loads an asset from, versioned by that asset's own content.
+ * @param {string} base the path back to the site root
+ * @param {string} name the asset's file name
+ */
+function assetUrl(base, name) {
+  return `${base}assets/${name}?v=${assetVersion(SITE_ASSETS, name)}`;
+}
 
 const ESCAPES = {
   "&": "&amp;",
@@ -70,7 +102,7 @@ function layout(page) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(page.title)}</title>
 <meta name="description" content="${escapeHtml(page.description)}">
-<link rel="stylesheet" href="${page.base}assets/site.css">
+<link rel="stylesheet" href="${assetUrl(page.base, "site.css")}">
 </head>
 <body>
 <header class="bar">
@@ -86,13 +118,13 @@ ${page.body}
 <p>Built with AI assistance at Irvan's direction, and not everything here has been reviewed by him.</p>
 <p>See <a href="${REPO}/blob/main/AI-DECLARATION.md">AI-DECLARATION.md</a>.</p>
 </footer>
-<script src="${page.base}assets/feedback.js" defer></script>
-<script src="${page.base}assets/counts.js" defer></script>
-<script src="${page.base}assets/add-entry.js" defer></script>
-<script src="${page.base}assets/submit.js" defer></script>
-<script src="${page.base}assets/images.js" defer></script>
-<script src="${page.base}assets/copy.js" defer></script>
-<script src="${page.base}assets/shuffle.js" defer></script>
+<script src="${assetUrl(page.base, "feedback.js")}" defer></script>
+<script src="${assetUrl(page.base, "counts.js")}" defer></script>
+<script src="${assetUrl(page.base, "add-entry.js")}" defer></script>
+<script src="${assetUrl(page.base, "submit.js")}" defer></script>
+<script src="${assetUrl(page.base, "images.js")}" defer></script>
+<script src="${assetUrl(page.base, "copy.js")}" defer></script>
+<script src="${assetUrl(page.base, "shuffle.js")}" defer></script>
 </body>
 </html>
 `;
@@ -659,6 +691,8 @@ ${feedbackBox("the guide")}`,
 
 module.exports = {
   addEntryButton,
+  assetUrl,
+  assetVersion,
   addPage,
   categoriesPage,
   categoryPage,
