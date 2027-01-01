@@ -3456,8 +3456,13 @@ test("a page with the board on it is shuffled once, and a page without it is lef
       this.children.push(row);
     },
   };
+  // A board whose wrapper holds no <ul> is shuffled as the list itself, which is how the fake
+  // above stands in for one.
   shuffle.start(
-    { getElementById: (id) => (id === "entries" ? list : null) },
+    {
+      getElementById: (id) =>
+        id === "entries" ? { querySelector: () => null, ...list } : null,
+    },
     () => 0,
   );
   assert.deepStrictEqual(
@@ -3500,7 +3505,8 @@ test("the script shuffles the page it is loaded on, and does nothing where there
     },
   };
   loadInBrowser(path.join(ROOT, "site", "assets", "shuffle.js"), {
-    getElementById: (id) => (id === "entries" ? list : null),
+    getElementById: (id) =>
+      id === "entries" ? { querySelector: () => list } : null,
   });
   assert.strictEqual(list.children.length, 2);
   loadInBrowser(path.join(ROOT, "site", "assets", "shuffle.js"), {

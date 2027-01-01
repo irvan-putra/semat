@@ -57,8 +57,11 @@
    * @param {() => number} random
    */
   function start(doc, random) {
-    var list = doc.getElementById("entries");
-    if (!list) return;
+    var wrap = doc.getElementById("entries");
+    if (!wrap) return;
+    // The board is a <ul> inside the wrapper, so the rows are the list's children rather than the
+    // wrapper's: shuffling the wrapper would move the one list it holds and nothing else.
+    var list = wrap.querySelector("ul") || wrap;
     var rows = Array.prototype.slice.call(list.children);
     order(rows, random).forEach(function (row) {
       list.appendChild(row);
