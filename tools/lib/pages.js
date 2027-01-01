@@ -234,7 +234,7 @@ function indexPage(board, addEntryUrl) {
     body: `<div id="entries">
 ${entryList([...pinned, ...rest], board, "")}
 </div>
-<p class="hint"><a href="g/">What an entry is</a>, the four categories, and a prompt for your assistant.</p>
+<p class="hint"><a href="guide/">Guide</a>, the four categories, and a prompt for your assistant.</p>
 ${feedbackBox("the board")}`,
   });
 }
@@ -489,7 +489,7 @@ ${choices}
 <button class="button" type="submit">Submit the link</button>
 </form>
 <p class="note">Submit opens GitHub's own new-issue screen with the link, the title and the category already in it, so there is nothing to type there either. Press "Submit new issue" and you are done: a GitHub account is needed, and the pull request the board opens carries your handle.</p>
-<p class="hint">Rather write the file by hand? <a href="../g/#adding">The guide</a> has the fields, the four categories and the template.</p>
+<p class="hint">Rather write the file by hand? The <a href="../guide/#adding">Guide</a> has the fields, the four categories and the template.</p>
 ${feedbackBox("the form")}`,
   });
 }

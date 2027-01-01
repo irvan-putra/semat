@@ -4,7 +4,7 @@ An entry is one file, and the review of the change that adds it is the approval:
 the board without a person reading it.
 
 What a file must contain, the four categories and what each one means, and a prompt to hand an
-assistant are on the site at <https://vanipy.com/semat/g/>, and the same rules are in
+assistant are on the site at <https://vanipy.com/semat/guide/>, and the same rules are in
 [AGENTS.md](AGENTS.md) for an assistant to read directly. This file is the part the guide does not
 carry: what happens when you press the button, and what the repository asks of a change.
 

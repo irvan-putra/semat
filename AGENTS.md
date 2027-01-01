@@ -6,7 +6,7 @@ board of links the Build Club Jakarta group shares. GitHub Pages serves it from 
 is no framework and no runtime service.
 
 The same rules, with a prompt you can copy, are on the site at
-[vanipy.com/semat/g](https://vanipy.com/semat/g/).
+[vanipy.com/semat/guide](https://vanipy.com/semat/guide/).
 
 ## Who can change it
 

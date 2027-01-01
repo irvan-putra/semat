@@ -1686,7 +1686,7 @@ test("every page the board has is in the list", () => {
     "index.html",
     "c/index.html",
     "p/index.html",
-    "g/index.html",
+    "guide/index.html",
     "add/index.html",
     "c/tools/index.html",
     "c/reading/index.html",
@@ -1965,7 +1965,7 @@ test("the guide page states the fields, the categories and a prompt to copy", ()
   assert.match(html, /data-add-entry/);
   assert.match(
     pages.indexPage(board, "https://example.org/new"),
-    /<a href="g\/">What an entry is<\/a>/,
+    /<a href="g\/">Guide<\/a>/,
   );
 });
 

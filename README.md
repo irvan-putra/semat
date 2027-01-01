@@ -22,7 +22,7 @@ The file is still the record, and writing it by hand is the short alternative fo
 cannot say: a link, what the thing is, which of the four categories it belongs to, and who added it,
 in `data/entries/`. There is no date to write, because the commit that adds the file is the date.
 The shape, the fields, the categories and a prompt to copy are on the site at
-[vanipy.com/semat/g](https://vanipy.com/semat/g/), and [AGENTS.md](AGENTS.md) is the same rules
+[vanipy.com/semat/guide](https://vanipy.com/semat/guide/), and [AGENTS.md](AGENTS.md) is the same rules
 written for an assistant to read directly.
 
 ## The workflows
