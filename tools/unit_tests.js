@@ -16,6 +16,8 @@ const repairCli = require("./repair_entries");
 const checks = require("./lib/checks");
 const pages = require("./lib/pages");
 const cli = require("./lib/cli");
+const categories = require("./lib/categories");
+const checkCategories = require("./check_categories");
 const site = require("./lib/site");
 
 function tempDir() {
@@ -1953,7 +1955,7 @@ test("the skeleton says what to change in every field, and the file name is one 
   );
   assert.match(
     text,
-    /"category": "tools",\s*\/\/ also: reading, events, community/,
+    /"category": "tools",\s*\/\/ one of the slugs in data\/categories\.json/,
   );
   assert.equal(addEntry.FILE_NAME, "new-entry.json");
   const slug = addEntry.FILE_NAME.replace(/\.json$/, "");
@@ -3790,4 +3792,203 @@ test("a category page and a person page each mark their entry list for the shuff
   const person = pages.personPage(data, data.people[0], "");
   assert.match(category, /<ul class="entries" data-shuffle>/);
   assert.match(person, /<ul class="entries" data-shuffle>/);
+});
+
+test("the category list is written from the data, once", () => {
+  const cats = [
+    { slug: "tools", description: "apps, libraries, services" },
+    { slug: "games", description: "toys, demos, simulators" },
+  ];
+  assert.equal(
+    categories.block(cats),
+    "- `tools`: apps, libraries, services.\n- `games`: toys, demos, simulators.",
+  );
+  const md = `before\n${categories.START}\nstale\n${categories.END}\nafter`;
+  assert.equal(
+    categories.replaceBlock(md, cats),
+    `before\n${categories.START}\n\n${categories.block(cats)}\n\n${categories.END}\nafter`,
+  );
+  assert.equal(categories.replaceBlock("no markers here", cats), null);
+  assert.equal(
+    categories.replaceBlock(`${categories.END}\n${categories.START}`, cats),
+    null,
+  );
+  const yml = `  ${categories.YAML_START}\n  old\n  ${categories.YAML_END}\nnext`;
+  const out = categories.replaceYamlBlock(yml, cats);
+  assert.match(
+    out,
+    /description: "tools: apps, libraries, services\. games: toys, demos, simulators\."/,
+  );
+  assert.match(out, /- tools\n {8}- games/);
+  assert.equal(categories.replaceYamlBlock("nothing", cats), null);
+  assert.equal(
+    categories.replaceYamlBlock(
+      `${categories.YAML_END}${categories.YAML_START}`,
+      cats,
+    ),
+    null,
+  );
+});
+
+test("a hand-written category count or list is caught, and the fixed wording is not", () => {
+  const slugs = ["tools", "games", "reading", "events", "community"];
+  assert.deepEqual(categories.hardcoded("one of the four categories", slugs), [
+    "four categor",
+  ]);
+  assert.deepEqual(categories.hardcoded("five categories", slugs), [
+    "five categor",
+  ]);
+  assert.deepEqual(categories.hardcoded("tools, games", slugs), [
+    "tools, games",
+  ]);
+  assert.deepEqual(
+    categories.hardcoded("one of the categories below", slugs),
+    [],
+  );
+  assert.deepEqual(categories.hardcoded("tools and games", slugs), []);
+  assert.deepEqual(categories.hardcoded("tools, games", ["tools"]), []);
+});
+
+test("the categories check reads the repository, and says which file writes the list by hand", () => {
+  const root = tempDir();
+  fs.mkdirSync(path.join(root, "data"));
+  fs.mkdirSync(path.join(root, ".github", "ISSUE_TEMPLATE"), {
+    recursive: true,
+  });
+  fs.writeFileSync(
+    path.join(root, "data", "categories.json"),
+    JSON.stringify([
+      { slug: "tools", description: "apps" },
+      { slug: "games", description: "games" },
+    ]),
+  );
+  fs.writeFileSync(
+    path.join(root, "AGENTS.md"),
+    `${categories.START}\n${categories.END}\n`,
+  );
+  fs.writeFileSync(
+    path.join(root, ".github", "ISSUE_TEMPLATE", "submit.yml"),
+    `  ${categories.YAML_START}\n  ${categories.YAML_END}\n`,
+  );
+  fs.writeFileSync(path.join(root, "notes.md"), "one of the four categories\n");
+  fs.mkdirSync(path.join(root, "node_modules"));
+  fs.writeFileSync(
+    path.join(root, "node_modules", "skipped.md"),
+    "four categories\n",
+  );
+
+  const scanned = checkCategories
+    .files(root)
+    .map((f) => path.relative(root, f))
+    .sort();
+  assert.deepEqual(scanned, [
+    ".github/ISSUE_TEMPLATE/submit.yml",
+    "AGENTS.md",
+    "data/categories.json",
+    "notes.md",
+  ]);
+
+  const stale = checkCategories.refresh(root, [], checkCategories.BLOCKS[0]);
+  assert.notEqual(stale.after, stale.before);
+  assert.equal(
+    checkCategories.refresh(root, [], {
+      path: "notes.md",
+      rewrite: () => null,
+    }),
+    null,
+  );
+});
+
+test("the categories check passes on this repository, and refuses a file that counts them", () => {
+  const root = path.join(__dirname, "..");
+  const before = fs.readFileSync(path.join(root, "AGENTS.md"), "utf8");
+  fs.writeFileSync(path.join(root, "notes.md"), "There are four categories.\n");
+  try {
+    const said = spawnSync(
+      process.execPath,
+      [path.join(root, "tools", "check_categories.js")],
+      {
+        cwd: root,
+        encoding: "utf8",
+      },
+    );
+    assert.equal(said.status, 1, said.stdout + said.stderr);
+    assert.match(
+      said.stderr,
+      /notes\.md: writes the category list out by hand/,
+    );
+  } finally {
+    fs.rmSync(path.join(root, "notes.md"));
+    fs.writeFileSync(path.join(root, "AGENTS.md"), before);
+  }
+  const ok = spawnSync(
+    process.execPath,
+    [path.join(root, "tools", "check_categories.js")],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  );
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(
+    ok.stdout,
+    new RegExp(
+      `${
+        JSON.parse(
+          fs.readFileSync(path.join(root, "data", "categories.json"), "utf8"),
+        ).length
+      } categories in data/categories\\.json, 0 problem\\(s\\)`,
+    ),
+  );
+});
+
+test("the categories check rewrites a stale block, and names a document that has none", () => {
+  const root = path.join(__dirname, "..");
+  const agents = path.join(root, "AGENTS.md");
+  const submit = path.join(root, ".github", "ISSUE_TEMPLATE", "submit.yml");
+  const agentsBefore = fs.readFileSync(agents, "utf8");
+  const submitBefore = fs.readFileSync(submit, "utf8");
+  const stale = agentsBefore.replace(
+    /(<!-- categories:start -->\n)[\s\S]*?(<!-- categories:end -->)/,
+    "$1- `tools`: out of date.\n$2",
+  );
+  assert.notEqual(stale, agentsBefore, "the block did not look stale");
+  fs.writeFileSync(agents, stale);
+  try {
+    const said = spawnSync(
+      process.execPath,
+      [path.join(root, "tools", "check_categories.js"), "--write"],
+      { cwd: root, encoding: "utf8" },
+    );
+    assert.equal(said.status, 0, said.stdout + said.stderr);
+    assert.match(said.stdout, /rewrote the generated block in AGENTS\.md/);
+    assert.equal(fs.readFileSync(agents, "utf8"), agentsBefore);
+  } finally {
+    fs.writeFileSync(agents, agentsBefore);
+    fs.writeFileSync(submit, submitBefore);
+  }
+
+  const noBlock = path.join(root, "AGENTS.md");
+  const withBlock = fs.readFileSync(noBlock, "utf8");
+  fs.writeFileSync(
+    noBlock,
+    withBlock.replace(/<!-- categories:(start|end) -->\n?/g, ""),
+  );
+  try {
+    const said = spawnSync(
+      process.execPath,
+      [path.join(root, "tools", "check_categories.js")],
+      {
+        cwd: root,
+        encoding: "utf8",
+      },
+    );
+    assert.equal(said.status, 1, said.stdout + said.stderr);
+    assert.match(
+      said.stderr,
+      /AGENTS\.md: no .* block, so its category list cannot be kept true/,
+    );
+  } finally {
+    fs.writeFileSync(noBlock, withBlock);
+  }
 });

@@ -10,14 +10,14 @@ The board: <https://vanipy.com/semat/>, published by GitHub Pages from every pus
 ## Adding a link
 
 Paste the link into one box at [vanipy.com/semat/add](https://vanipy.com/semat/add/) and pick one of
-the four categories. That is the whole submission: a workflow reads the page, writes the entry and
+a category. That is the whole submission: a workflow reads the page, writes the entry and
 opens a pull request with your GitHub handle on it, and the review of that pull request is the
 approval. Writing the file by hand is the short alternative for anything the form cannot say.
 [CONTRIBUTING.md](CONTRIBUTING.md) walks through both.
 
 ## What an entry must contain
 
-A link, what the thing is, which of the four categories it belongs to, and who added it, in
+A link, what the thing is, which category it belongs to, and who added it, in
 `data/entries/`. There is no date to write, because the commit that adds the file is the date. The
 shape, the fields and the categories are on the guide at
 [vanipy.com/semat/guide](https://vanipy.com/semat/guide/), and [AGENTS.md](AGENTS.md) is the same

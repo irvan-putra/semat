@@ -271,7 +271,7 @@ function counterLine(slug) {
 }
 
 /**
- * The button in the header. It opens the form: one box for the link, one of four categories, and
+ * The button in the header. It opens the form: one box for the link, one of the categories, and
  * the board reads the rest from the page. The guide is one line further on, for anyone who would
  * rather write the file by hand.
  * @param {string} href the form, from the page it sits on
@@ -575,7 +575,7 @@ function unmergeBox(board, entry) {
 }
 
 /**
- * The form: one box for the link and four buttons for the category, and nothing else.
+ * The form: one box for the link and a button for each category, and nothing else.
  *
  * It is a plain form with no script. Pressing submit is a GET to GitHub's own new-issue screen
  * with the form's two fields in the address, and the issue form's field ids are `url` and
@@ -597,9 +597,9 @@ function addPage(board, addEntryUrl) {
     nav: counters(board, { base: "../", add: addEntryUrl }),
     title: "Add a link: semat",
     description:
-      "One box for the link, one of four categories, and the board reads the rest from the page.",
+      "One box for the link, one of the categories, and the board reads the rest from the page.",
     body: `<h1>Add a link</h1>
-<p class="description">Paste the link and pick one of the four. Nothing else: the board reads the page's own title, description, picture and icon, and writes the entry for you.</p>
+<p class="description">Paste the link and pick a category. Nothing else: the board reads the page's own title, description, picture and icon, and writes the entry for you.</p>
 <form class="submit" method="get" action="${REPO}/issues/new" data-submit>
 <input type="hidden" name="template" value="submit.yml">
 <input type="hidden" name="title" value="">
@@ -612,7 +612,7 @@ ${choices}
 <button class="button" type="submit">Submit the link</button>
 </form>
 <p class="note">Submit opens GitHub's own new-issue screen with the link, the title and the category already in it, so there is nothing to type there either. Press "Submit new issue" and you are done: a GitHub account is needed, and the pull request the board opens carries your handle.</p>
-<p class="hint">Rather write the file by hand? The <a href="../guide/#adding">Guide</a> has the fields, the four categories and the template.</p>
+<p class="hint">Rather write the file by hand? The <a href="../guide/#adding">Guide</a> has the fields, the categories and the template.</p>
 ${feedbackBox("the form")}`,
   });
 }
@@ -641,7 +641,7 @@ function guidePage(board, addEntryUrl) {
     '- "url": the link, https only.',
     '- "title": 1 to 80 characters.',
     '- "description": 1 to 400 characters, what it is. Optional: leave it out rather than invent one, and the row is drawn without it.',
-    '- "category": one of tools, reading, events, community. This is a judgement, so say which you picked and why, and let the person agree.',
+    `- "category": one of ${board.categories.map((category) => category.slug).join(", ")}. This is a judgement, so say which you picked and why, and let the person agree.`,
     '- "uploader": a GitHub handle, letters, digits and single hyphens, 39 characters at most.',
     "",
     "There is no date field. The board dates an entry from the commit that added its file.",
@@ -655,7 +655,7 @@ function guidePage(board, addEntryUrl) {
     description:
       "The shape of an entry file, the fields the build requires, and a prompt to hand your assistant.",
     body: `<h1>What an entry is</h1>
-<p class="description">The quickest way in is the <a href="../add/">form</a>: one box for the link and one of the four categories, and the board reads the rest from the page. This page is the file itself, for anyone who would rather write it by hand, and the rules both paths are held to.</p>
+<p class="description">The quickest way in is the <a href="../add/">form</a>: one box for the link and one of the categories, and the board reads the rest from the page. This page is the file itself, for anyone who would rather write it by hand, and the rules both paths are held to.</p>
 <p class="description">An entry is one file in <code>data/entries/</code>. The file name is the slug: lowercase letters, digits and dashes. One link is one entry, so if a file already names the same link, edit that file rather than adding a second one.</p>
 <h2>The fields</h2>
 <table class="fields">
@@ -664,12 +664,12 @@ function guidePage(board, addEntryUrl) {
 <tr><td><code>url</code></td><td>The link. https only, with a host that has a dot.</td></tr>
 <tr><td><code>title</code></td><td>1 to 80 characters.</td></tr>
 <tr><td><code>description</code></td><td>Optional, 1 to 400 characters: what it is. The form does not ask for it: the board reads it from the page, and a page with none leaves it out.</td></tr>
-<tr><td><code>category</code></td><td>One of the four below.</td></tr>
+<tr><td><code>category</code></td><td>One of the categories below. The list is read from <code>data/categories.json</code> when the page is built, so it is never out of date.</td></tr>
 <tr><td><code>uploader</code></td><td>Your GitHub handle: letters, digits and single hyphens, not at either end, 39 at most.</td></tr>
 </tbody>
 </table>
 <p>There is no date to fill in. The board dates an entry from the commit that added its file, so a later edit does not move the date.</p>
-<h2>The four categories</h2>
+<h2>The categories</h2>
 <table class="fields">
 <thead><tr><th>Category</th><th>What goes there</th></tr></thead>
 <tbody>${categories}</tbody>
@@ -677,7 +677,7 @@ function guidePage(board, addEntryUrl) {
 <p>A category is a judgement rather than a fact. Pick one, and the pull request is where it gets agreed.</p>
 <h2 id="adding">Adding one</h2>
 <p><a class="button" href="../add/">Add a link</a></p>
-<p>Paste the link, pick one of the four categories and press submit. GitHub asks you to sign in, then takes the link, the title and the category on its own new-issue screen, so there is nothing to type there. The title is the link itself, and the board replaces it with the page's own title when it writes the entry, along with the description, the picture and the icon. Then it opens a pull request with your handle on it.</p>
+<p>Paste the link, pick a category and press submit. GitHub asks you to sign in, then takes the link, the title and the category on its own new-issue screen, so there is nothing to type there. The title is the link itself, and the board replaces it with the page's own title when it writes the entry, along with the description, the picture and the icon. Then it opens a pull request with your handle on it.</p>
 <p>Rather write the file by hand? Read <a href="${escapeHtml(`${REPO}/blob/main/CONTRIBUTING.md`)}">CONTRIBUTING.md</a> first: it says what a change here has to be, and it is the one document a pull request is held to. Then open the template in GitHub's editor; the button gives the file a name of its own, so two people never land on the same path.</p>
 <p><a class="button" href="${escapeHtml(addEntryUrl)}" data-add-entry>Open the template in GitHub</a></p>
 <p>What happens after that depends on your access, and GitHub decides it rather than this page. If you have write access to the repository, the editor saves the file straight to <code>main</code>: that is the owner's path, and it is a commit rather than a pull request. If you do not, GitHub forks the repository and opens a pull request for you, and the review and the checks happen there. Almost everyone takes the second path.</p>

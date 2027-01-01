@@ -2,6 +2,6 @@
   "url": "https://PASTE-THE-LINK-HERE",
   "title": "A few words on what it is",
   "description": "One or two sentences: what it is, and why someone here would open it.",
-  "category": "tools", // also: reading, events, community
+  "category": "tools", // one of the slugs in data/categories.json
   "uploader": "your-github-handle"
 }

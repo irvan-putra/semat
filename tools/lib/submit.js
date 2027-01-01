@@ -214,7 +214,7 @@ function invalidComment(problems) {
 
 ${problems.map((problem) => `- ${problem}`).join("\n")}
 
-A submission is one link that starts with \`https://\` and one of the four categories. Open a new submission with it fixed; this issue stays open for a person to look at.
+A submission is one link that starts with \`https://\` and one of the categories. Open a new submission with it fixed; this issue stays open for a person to look at.
 `;
 }
 

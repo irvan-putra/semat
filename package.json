@@ -13,7 +13,8 @@
     "html": "html-validate \"_site/**/*.html\"",
     "links": "node tools/check_links.js",
     "coverage": "node --test --experimental-test-coverage --test-coverage-include='tools/**/*.js' --test-coverage-include='site/assets/*.js' --test-coverage-exclude='tools/unit_tests.js' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tools/unit_tests.js",
-    "check": "npm run lint && npm run format && npm run markdown && npm run css && npm run yaml && npm run entries && npm run build && npm run html && npm run links && npm run coverage"
+    "check": "npm run lint && npm run format && npm run markdown && npm run css && npm run yaml && npm run categories && npm run entries && npm run build && npm run html && npm run links && npm run coverage",
+    "categories": "node tools/check_categories.js"
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",

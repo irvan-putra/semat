@@ -24,7 +24,7 @@ You most likely cannot, and that is fine: reading the board needs no access at a
 
 ## How a link arrives
 
-A person adds one at <https://vanipy.com/semat/add/>: one box for the link, one of the four
+A person adds one at <https://vanipy.com/semat/add/>: one box for the link, one of the
 categories, and nothing else. That page sends them to GitHub's own new-issue screen with the link,
 the title and the category already in it, and `.github/workflows/submit.yml` reads the page once,
 writes `data/entries/<slug>.json` complete and opens the pull request with their handle on it. The
@@ -40,7 +40,9 @@ page once, when it lands.
 
 - `data/entries/<slug>.json`: one file per link. This is the only place a link goes.
 - `data/entries.json` is not a thing: the board is the directory.
-- `data/categories.json`: the four categories, their names and what each one means.
+- `data/categories.json`: the categories, their names and what each one means. It is the only
+  place the list is written; everything else that names a category or counts them is generated from
+  it, and `npm run categories` fails when something writes the list out by hand again.
 - `data/people/<handle>.json`: a person, when the handle needs a name or a link. A person file
   holds `name` and any of `github`, `linkedin`, `bio` and `links`. Neither profile is required: the
   page lists whichever of the two the file names, and neither until someone writes one.
@@ -80,12 +82,20 @@ rather than dropping it.
 
 Unknown fields are refused by name, so leave the file to the fields above.
 
-## The four categories
+## The categories
+
+The list below is generated from `data/categories.json` by `npm run categories --write`, and
+`npm run categories` fails when it is out of date. Do not edit it here.
+
+<!-- categories:start -->
 
 - `tools`: apps, libraries, services.
+- `games`: toys, demos, simulators.
 - `reading`: articles, papers, write-ups.
 - `events`: meetups, talks, showcases.
 - `community`: groups, fellows, strangers.
+
+<!-- categories:end -->
 
 ## Rules
 
