@@ -162,12 +162,6 @@ function entryItem(entry, board, base, others) {
     (item) => item.slug === entry.category,
   );
   const person = personFor(board, entry.uploader);
-  // A link someone found rather than made is credited as found: the row says who brought it here
-  // instead of putting their name where an author's name goes (Irvan, 1 January 2027).
-  const credit =
-    entry.found === undefined
-      ? escapeHtml(person.name)
-      : `Found by ${escapeHtml(personFor(board, entry.found).name)}`;
   const pin = entry.pinned === true ? ' <span class="pin">pinned</span>' : "";
   const icon =
     entry.favicon === undefined
@@ -181,7 +175,7 @@ function entryItem(entry, board, base, others) {
   return `<li class="entry">
 <h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a> <span class="where">${icon}${escapeHtml(domain)}</span>${pin}</h3>
 ${entry.description === undefined ? "" : `<p class="description">${escapeHtml(entry.description)}</p>`}
-<p class="meta"><a href="${base}person/${person.handle}/">${credit}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}category/${category.slug}/">${escapeHtml(category.name)}</a> · <a href="${base}entry/${entry.slug}/">feedback</a>${more}</p>
+<p class="meta"><a href="${base}person/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}category/${category.slug}/">${escapeHtml(category.name)}</a> · <a href="${base}entry/${entry.slug}/">feedback</a>${more}</p>
 </li>`;
 }
 
@@ -458,7 +452,7 @@ function entryPage(board, entry, addEntryUrl) {
     body: `<p class="crumb"><a href="../../category/${category.slug}/">${escapeHtml(category.name)}</a></p>
 <h1>${icon}${escapeHtml(entry.title)}</h1>
 ${entry.description === undefined ? "" : `<p class="description">${escapeHtml(entry.description)}</p>`}
-<p class="meta"><a href="../../person/${person.handle}/">${entry.found === undefined ? escapeHtml(person.name) : `Found by ${escapeHtml(personFor(board, entry.found).name)}`}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
+<p class="meta"><a href="../../person/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
 ${also}
 ${thumb}
 ${unmergeBox(board, entry)}

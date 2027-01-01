@@ -3514,45 +3514,6 @@ test("the script shuffles the page it is loaded on, and does nothing where there
   });
 });
 
-test("a link someone found says found by, and the person is linked all the same", () => {
-  const data = boardOf({
-    people: [{ handle: "eka", name: "Eka" }],
-    entries: [
-      {
-        slug: "a-found-link",
-        ...entry({ uploader: "eka", found: "eka", title: "A guide" }),
-      },
-    ],
-  });
-  const page = pages.entryPage(data, data.entries[0]);
-  assert.match(page, /Found by Eka/);
-  assert.doesNotMatch(page, /<a href="\.\.\/\.\.\/person\/eka\/">Eka<\/a> ·/);
-  const row = pages.indexPage(data);
-  assert.match(row, /Found by Eka/);
-});
-
-test("an entry with no found field is credited exactly as before", () => {
-  const data = boardOf();
-  const page = pages.entryPage(data, data.entries[0]);
-  assert.match(page, /<a href="\.\.\/\.\.\/person\/eka\/">Eka<\/a> ·/);
-  assert.doesNotMatch(page, /Found by/);
-});
-
-test("a found key that is not a handle is refused by name", () => {
-  const data = boardOf({
-    entries: [{ slug: "an-entry", ...entry({ found: "Eka Person" }) }],
-  });
-  const problems = board.validate(data);
-  assert.ok(
-    problems.some((problem) =>
-      problem.includes(
-        'data/entries/an-entry.json: "found" is a GitHub handle',
-      ),
-    ),
-    problems.join("\n"),
-  );
-});
-
 test("a row says which repository it is, and a site row still says its own name", () => {
   const data = boardOf({
     entries: [
