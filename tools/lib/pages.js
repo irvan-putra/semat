@@ -203,10 +203,10 @@ function feedbackBox(what) {
  * @param {string} slug
  */
 function counterLine(slug) {
-  // The key is the counter's, not the route's: it is what goatcounter has been recording
-  // under since the page existed, and moving it with the address would start the counts
-  // again from zero. The page moves to /entry/, the key stays e/<slug>.
-  return `<p class="counter" data-count-key="e/${slug}" hidden><span data-count="opens"></span> opens · <span data-count="clicks"></span> clicks</p>`;
+  // The key is the route: counts.js reads the two numbers from it and sends the visit under it, so
+  // the entry's counter follows the page. Moving it starts every entry's counts again from zero,
+  // which is what Irvan chose over carrying the old numbers across (1 January 2027).
+  return `<p class="counter" data-count-key="entry/${slug}" hidden><span data-count="opens"></span> opens · <span data-count="clicks"></span> clicks</p>`;
 }
 
 /**
@@ -417,7 +417,7 @@ ${also}
 ${thumb}
 ${unmergeBox(board, entry)}
 ${counterLine(entry.slug)}
-<p class="open"><a class="button" href="${escapeHtml(entry.url)}" data-goatcounter-click="/e/${entry.slug}/click" rel="noopener noreferrer">Open the link</a></p>
+<p class="open"><a class="button" href="${escapeHtml(entry.url)}" data-goatcounter-click="/entry/${entry.slug}/click" rel="noopener noreferrer">Open the link</a></p>
 ${feedbackBox(entry.title)}`,
   });
 }

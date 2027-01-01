@@ -8,10 +8,10 @@
 // also what happens while the site's "Allow adding visitor counts on your website" setting is off:
 // the counter route answers 403, both reads fail, and the line stays hidden.
 //
-// The visit is counted on the entry's own path (/e/<slug>/), not on the address the board is
+// The visit is counted on the entry's own path (/entry/<slug>/), not on the address the board is
 // served from, so the same entry counts the same whether it is read at vanipy.com/semat/ or at
 // irvan-putra.github.io/semat/. The click is counted by the link's data-goatcounter-click, which
-// the page carries as /e/<slug>/click.
+// the page carries as /entry/<slug>/click.
 //
 // Two things the numbers are not: they are cached by GoatCounter for about four hours, so the
 // figure on the page is the figure from the last update, not from a minute ago; and a click is

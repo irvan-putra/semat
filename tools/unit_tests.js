@@ -1391,10 +1391,10 @@ test("an entry page carries the link, the counter line and the comment box", () 
   const data = boardOf();
   const html = pages.entryPage(data, data.entries[0]);
   assert.match(html, /Open the link/);
-  assert.match(html, /data-count-key="e\/an-entry" hidden/);
+  assert.match(html, /data-count-key="entry\/an-entry" hidden/);
   assert.match(html, /data-count="clicks"/);
   assert.doesNotMatch(html, /four hours/);
-  assert.match(html, /data-goatcounter-click="\/e\/an-entry\/click"/);
+  assert.match(html, /data-goatcounter-click="\/entry\/an-entry\/click"/);
   assert.match(html, /data-feedback/);
 });
 
@@ -1881,7 +1881,7 @@ function fakeDocument(options) {
   const clicks = { textContent: "" };
   const line = {
     hidden: true,
-    getAttribute: () => "e/an-entry",
+    getAttribute: () => "entry/an-entry",
     querySelector: (selector) => {
       if (selector === '[data-count="opens"]') return opens;
       if (selector === '[data-count="clicks"]') return clicks;
@@ -2198,11 +2198,11 @@ test("the shipped config starts the counter as the page loads", async () => {
     doc.appended[0].attrs["data-goatcounter"],
     "https://vanipy.goatcounter.com/count",
   );
-  assert.equal(global.goatcounter.path, "/e/an-entry/");
+  assert.equal(global.goatcounter.path, "/entry/an-entry/");
   await new Promise((ready) => setImmediate(ready));
   assert.deepEqual(asked, [
-    "https://vanipy.goatcounter.com/counter/e/an-entry.json",
-    "https://vanipy.goatcounter.com/counter/e/an-entry/click.json",
+    "https://vanipy.goatcounter.com/counter/entry/an-entry.json",
+    "https://vanipy.goatcounter.com/counter/entry/an-entry/click.json",
   ]);
   assert.equal(doc.opens.textContent, "4");
   assert.equal(doc.line.hidden, false);
@@ -2218,7 +2218,7 @@ test("a configured counter counts the visit on the entry's own path", () => {
     script.attrs["data-goatcounter"],
     "https://irvan.goatcounter.com/count",
   );
-  assert.equal(global.goatcounter.path, "/e/an-entry/");
+  assert.equal(global.goatcounter.path, "/entry/an-entry/");
   assert.equal(doc.appended.length, 1);
   assert.equal(
     global.sematCounts.start(fakeDocument({ line: false }), global, config),
@@ -2242,8 +2242,8 @@ test("both numbers are read back and shown", async () => {
   );
   assert.deepEqual(counts, { clicks: 3, opens: 11 });
   assert.deepEqual(asked, [
-    "https://irvan.goatcounter.com/counter/e/an-entry.json",
-    "https://irvan.goatcounter.com/counter/e/an-entry/click.json",
+    "https://irvan.goatcounter.com/counter/entry/an-entry.json",
+    "https://irvan.goatcounter.com/counter/entry/an-entry/click.json",
   ]);
   assert.equal(doc.opens.textContent, "11");
   assert.equal(doc.clicks.textContent, "3");
