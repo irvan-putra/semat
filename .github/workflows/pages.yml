@@ -16,7 +16,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A burst of pushes is normal here - five commits went in tonight within twelve minutes - and every
+  # one of them started this workflow, ran the whole check suite, and was then superseded at the
+  # deploy step by the next run's deployment to the github-pages environment. The newest run is the
+  # only one that can publish, so the older ones are runner time spent to produce nothing, and on
+  # 1 January 2027 that helped leave https://vanipy.com/semat/category/games/ answering 404 while the
+  # work behind it was finished. This job stands an older run down before it spends anything: one API
+  # read, no checkout, no build. The newest run never stands down, so the last push always deploys.
+  superseded:
+    runs-on: ubuntu-latest
+    outputs:
+      stand_down: ${{ steps.check.outputs.stand_down }}
+    steps:
+      - name: Stand down when a newer deploy is already waiting
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          newer=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?per_page=30&branch=${{ github.ref_name }}" \
+            | python3 -c 'import json, os, sys
+          run = int(os.environ["GITHUB_RUN_ID"])
+          runs = json.load(sys.stdin)["workflow_runs"]
+          print(sum(1 for r in runs if r["id"] > run and r["status"] in ("queued", "in_progress")))')
+          if [ "$newer" -gt 0 ]; then
+            echo "a newer deploy is already waiting, so this one stands down and spends nothing"
+            echo "stand_down=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "no newer deploy is waiting, so this one builds and publishes"
+            echo "stand_down=false" >> "$GITHUB_OUTPUT"
+          fi
+
   deploy:
+    needs: superseded
+    if: needs.superseded.outputs.stand_down != 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
