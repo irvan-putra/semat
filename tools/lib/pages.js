@@ -133,6 +133,20 @@ function mergesOf(board) {
 }
 
 /**
+ * Where a link lives, as the row says it: a site's own name, and for a GitHub address the
+ * repository's, because github.com alone says nothing about which of them a row is (Irvan,
+ * 1 January 2027: a repository is labelled as a repository, not as a site).
+ * @param {string} url
+ */
+function whereItLives(url) {
+  const parsed = new URL(url);
+  const host = parsed.hostname.replace(/^www\./, "");
+  if (host !== "github.com") return host;
+  const parts = parsed.pathname.split("/").filter((part) => part !== "");
+  return parts.length < 2 ? host : `github.com/${parts[0]}/${parts[1]}`;
+}
+
+/**
  * One row in a list: the link, the one line that says what it is, and who to thank for it.
  *
  * The row is three short lines and no box: the title with the site it goes to, a clamped line of
@@ -148,12 +162,18 @@ function entryItem(entry, board, base, others) {
     (item) => item.slug === entry.category,
   );
   const person = personFor(board, entry.uploader);
+  // A link someone found rather than made is credited as found: the row says who brought it here
+  // instead of putting their name where an author's name goes (Irvan, 1 January 2027).
+  const credit =
+    entry.found === undefined
+      ? escapeHtml(person.name)
+      : `Found by ${escapeHtml(personFor(board, entry.found).name)}`;
   const pin = entry.pinned === true ? ' <span class="pin">pinned</span>' : "";
   const icon =
     entry.favicon === undefined
       ? ""
       : `<img class="favicon" src="${escapeHtml(entry.favicon)}" alt="" width="16" height="16" data-drop-if-broken> `;
-  const domain = new URL(entry.url).hostname.replace(/^www\./, "");
+  const domain = whereItLives(entry.url);
   const more =
     others.length === 0
       ? ""
@@ -161,7 +181,7 @@ function entryItem(entry, board, base, others) {
   return `<li class="entry">
 <h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a> <span class="where">${icon}${escapeHtml(domain)}</span>${pin}</h3>
 ${entry.description === undefined ? "" : `<p class="description">${escapeHtml(entry.description)}</p>`}
-<p class="meta"><a href="${base}person/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}category/${category.slug}/">${escapeHtml(category.name)}</a> · <a href="${base}entry/${entry.slug}/">feedback</a>${more}</p>
+<p class="meta"><a href="${base}person/${person.handle}/">${credit}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}category/${category.slug}/">${escapeHtml(category.name)}</a> · <a href="${base}entry/${entry.slug}/">feedback</a>${more}</p>
 </li>`;
 }
 
@@ -437,7 +457,7 @@ function entryPage(board, entry, addEntryUrl) {
     body: `<p class="crumb"><a href="../../category/${category.slug}/">${escapeHtml(category.name)}</a></p>
 <h1>${icon}${escapeHtml(entry.title)}</h1>
 ${entry.description === undefined ? "" : `<p class="description">${escapeHtml(entry.description)}</p>`}
-<p class="meta"><a href="../../person/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
+<p class="meta"><a href="../../person/${person.handle}/">${entry.found === undefined ? escapeHtml(person.name) : `Found by ${escapeHtml(personFor(board, entry.found).name)}`}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
 ${also}
 ${thumb}
 ${unmergeBox(board, entry)}

@@ -17,6 +17,9 @@ const ENTRY_KEYS = [
   "description",
   "favicon",
   "fetched",
+  // Who found the link, when that is not the person credited with it: Yoga found the SEBoK guide
+  // and the SWEBOK page, and neither is his work (Irvan, 1 January 2027).
+  "found",
   // Written by the loader, never by an author: the name of the file the entry was read from.
   "fileSlug",
   "image",
@@ -433,6 +436,13 @@ function checkEntries(entries, categorySlugs, problems) {
     } else if (!isDate(entry.added)) {
       problems.push(`${label}: "added" is a date, as 2026-12-30`);
     }
+    // A link someone found rather than made says so, and the person who found it is named the same
+    // way an uploader is: a handle-shaped key that resolves to one person.
+    if (entry.found !== undefined && !GITHUB_HANDLE.test(String(entry.found))) {
+      problems.push(
+        `${label}: "found" is a GitHub handle: letters, digits and single hyphens, not at either end, 39 at most`,
+      );
+    }
     if (!GITHUB_HANDLE.test(String(entry.uploader))) {
       problems.push(
         `${label}: "uploader" is a GitHub handle: letters, digits and single hyphens, not at either end, 39 at most`,
@@ -534,8 +544,13 @@ function peopleOf(board) {
       .map((name) => name.toLowerCase()),
   );
   const fromEntries = board.entries
-    .filter((entry) => !known.includes(String(entry.uploader).toLowerCase()))
-    .map((entry) => entry.uploader);
+    .flatMap((entry) => [entry.uploader, entry.found])
+    .filter(
+      (key) =>
+        typeof key === "string" &&
+        key !== "" &&
+        !known.includes(key.toLowerCase()),
+    );
   return [
     ...written,
     ...[...new Set(fromEntries)].sort().map((handle) => ({
