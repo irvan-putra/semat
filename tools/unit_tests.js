@@ -3310,3 +3310,110 @@ test("a person's page title follows the same rule", () => {
   const html = pages.personPage(data, board.personFor(data, "eka"));
   assert.ok(html.includes(`<title>${long}</title>`), html.slice(0, 300));
 });
+
+test("a person known by a GitHub and a LinkedIn lists both, GitHub first", () => {
+  const data = boardOf({
+    people: [
+      {
+        handle: "alifa-al-farizi",
+        name: "Alifa Al Farizi",
+        linkedin: "https://www.linkedin.com/in/alifaalfarizi",
+        github: "alifaalfarizi",
+      },
+    ],
+    entries: [{ slug: "an-entry", ...entry({ uploader: "alifa-al-farizi" }) }],
+  });
+  const html = pages.personPage(data, board.personFor(data, "alifa-al-farizi"));
+  assert.match(html, /<p class="elsewhere">/);
+  assert.match(
+    html,
+    /href="https:\/\/github\.com\/alifaalfarizi"[^>]*>GitHub<\/a> · <a href="https:\/\/www\.linkedin\.com\/in\/alifaalfarizi"[^>]*>LinkedIn<\/a>/,
+  );
+});
+
+test("a person with a LinkedIn and no GitHub lists the LinkedIn alone", () => {
+  const data = boardOf({
+    people: [
+      {
+        handle: "alifa-al-farizi",
+        name: "Alifa Al Farizi",
+        linkedin: "https://www.linkedin.com/in/alifaalfarizi",
+      },
+    ],
+    entries: [{ slug: "an-entry", ...entry({ uploader: "alifa-al-farizi" }) }],
+  });
+  const html = pages.personPage(data, board.personFor(data, "alifa-al-farizi"));
+  assert.match(html, /<p class="elsewhere">/);
+  assert.match(html, />LinkedIn<\/a>/);
+  assert.doesNotMatch(html, />GitHub<\/a>/);
+});
+
+test("a linkedin field that is not an address on linkedin.com is refused by name", () => {
+  const data = boardOf({
+    people: [
+      {
+        handle: "eka",
+        name: "Eka",
+        linkedin: "https://example.org/in/eka",
+      },
+    ],
+  });
+  const problems = board.validate(data);
+  assert.ok(
+    problems.some((problem) =>
+      problem.includes(
+        "data/people/eka.json: the linkedin address is an https address on linkedin.com",
+      ),
+    ),
+    problems.join("\n"),
+  );
+});
+
+test("a person file may name a LinkedIn profile and nothing else", () => {
+  const data = boardOf({
+    people: [
+      {
+        handle: "eka",
+        name: "Eka",
+        linkedin: "https://www.linkedin.com/in/eka",
+      },
+    ],
+  });
+  assert.deepStrictEqual(board.validate(data), []);
+});
+
+test("a linkedin field that is not an address at all is refused by name", () => {
+  const data = boardOf({
+    people: [{ handle: "eka", name: "Eka", linkedin: "alifaalfarizi" }],
+  });
+  const problems = board.validate(data);
+  assert.ok(
+    problems.some((problem) =>
+      problem.includes(
+        "data/people/eka.json: the linkedin address is an https address on linkedin.com",
+      ),
+    ),
+    problems.join("\n"),
+  );
+});
+
+test("a linkedin address over plain http is refused by name", () => {
+  const data = boardOf({
+    people: [
+      {
+        handle: "eka",
+        name: "Eka",
+        linkedin: "http://www.linkedin.com/in/eka",
+      },
+    ],
+  });
+  const problems = board.validate(data);
+  assert.ok(
+    problems.some((problem) =>
+      problem.includes(
+        "data/people/eka.json: the linkedin address is an https address on linkedin.com",
+      ),
+    ),
+    problems.join("\n"),
+  );
+});

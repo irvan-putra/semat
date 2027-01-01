@@ -41,7 +41,9 @@ page once, when it lands.
 - `data/entries/<slug>.json`: one file per link. This is the only place a link goes.
 - `data/entries.json` is not a thing: the board is the directory.
 - `data/categories.json`: the four categories, their names and what each one means.
-- `data/people/<handle>.json`: a person, when the handle needs a name or a link.
+- `data/people/<handle>.json`: a person, when the handle needs a name or a link. A person file
+  holds `name` and any of `github`, `linkedin`, `bio` and `links`. Neither profile is required: the
+  page lists whichever of the two the file names, and neither until someone writes one.
 - `data/entry-template.json`: the skeleton the **Add an entry** button puts in GitHub's editor.
 - `data/merges.json`: which entries were merged into which, when a link arrived twice.
 - `site/`, `tools/`: the build. Change these only when the change was asked for.

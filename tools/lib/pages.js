@@ -353,8 +353,11 @@ function personPage(board, person, addEntryUrl) {
   // The handle is a GitHub handle, so the profile link is part of the page rather than something a
   // person has to write a file for. data/people/<handle>.json is optional: it adds a bio and any
   // other link, and a file that names its own GitHub link keeps it (Irvan, 1 January 2027).
+  // A person is known by whichever of the two profiles their file names, and by neither until
+  // someone writes one: the page lists what it has rather than a row with a hole in it.
   const links = {
     ...(person.github ? { GitHub: `https://github.com/${person.github}` } : {}),
+    ...(person.linkedin ? { LinkedIn: person.linkedin } : {}),
     ...person.links,
   };
   // A person whose GitHub account is not known has nothing to list: the page carries their name

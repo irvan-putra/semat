@@ -30,7 +30,7 @@ const ENTRY_KEYS = [
 // from the page instead. An entry whose page gives none has no description, and that is a row
 // without a line rather than a missing field.
 const ENTRY_REQUIRED = ["category", "title", "uploader", "url"];
-const PERSON_KEYS = ["bio", "github", "handle", "links", "name"];
+const PERSON_KEYS = ["bio", "github", "handle", "linkedin", "links", "name"];
 // A person file is optional for the bio and the links: the handle is the name until someone
 // writes a better one, and the GitHub link is built from the handle (Irvan, 1 January 2027).
 const PERSON_REQUIRED = ["name"];
@@ -304,6 +304,22 @@ function checkPeople(people, problems) {
       problems.push(
         `${label}: the github handle is letters, digits and single hyphens, 39 at most`,
       );
+    // A person may be known by a LinkedIn profile and no GitHub, by a GitHub and no LinkedIn, or
+    // by both: neither is required, and the page lists whichever the file names (Irvan, 1 January
+    // 2027). The address is the profile's own, not a share link with tracking parameters on it.
+    if (person.linkedin !== undefined) {
+      const linkedin = String(person.linkedin);
+      let host = "";
+      try {
+        host = new URL(linkedin).hostname.toLowerCase();
+      } catch {
+        host = "";
+      }
+      if (!isHttpsUrl(linkedin) || !/(^|\.)linkedin\.com$/.test(host))
+        problems.push(
+          `${label}: the linkedin address is an https address on linkedin.com`,
+        );
+    }
     if (person.bio !== undefined && !isText(person.bio, 200))
       problems.push(`${label}: the bio is 1 to 200 characters`);
     if (person.links !== undefined) {
@@ -504,6 +520,7 @@ function peopleOf(board) {
   const written = board.people.map((person) => ({
     bio: "",
     github: "",
+    linkedin: "",
     links: {},
     ...person,
   }));
@@ -525,6 +542,7 @@ function peopleOf(board) {
       bio: "",
       github: handle,
       handle,
+      linkedin: "",
       links: {},
       name: handle,
     })),
