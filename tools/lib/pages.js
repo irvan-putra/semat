@@ -92,6 +92,7 @@ ${page.body}
 <script src="${page.base}assets/submit.js" defer></script>
 <script src="${page.base}assets/images.js" defer></script>
 <script src="${page.base}assets/copy.js" defer></script>
+<script src="${page.base}assets/shuffle.js" defer></script>
 </body>
 </html>
 `;

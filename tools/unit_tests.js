@@ -88,6 +88,7 @@ function boardDir(overrides) {
     "images.js",
     "copy.js",
     "submit.js",
+    "shuffle.js",
   ]) {
     fs.writeFileSync(
       path.join(root, "site", "assets", name),
@@ -1800,7 +1801,7 @@ test("the build writes every page and copies the assets", () => {
   const root = boardDir();
   const outDir = path.join(root, "_site");
   const result = site.buildSite({ root, outDir });
-  assert.deepEqual(result, { assets: 7, pages: 9 });
+  assert.deepEqual(result, { assets: 8, pages: 9 });
   assert.ok(
     fs.existsSync(path.join(outDir, "entry", "an-entry", "index.html")),
   );
@@ -2414,8 +2415,8 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runLinks(paths, out), 0);
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
-    "build: 9 pages and 7 assets in _site/",
-    "links: 119 local links in 9 pages, 0 problem(s)",
+    "build: 9 pages and 8 assets in _site/",
+    "links: 128 local links in 9 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 
@@ -3416,4 +3417,93 @@ test("a linkedin address over plain http is refused by name", () => {
     ),
     problems.join("\n"),
   );
+});
+
+test("the board's rows are drawn in a random order, pinned rows first", () => {
+  const shuffle = require("./../site/assets/shuffle.js");
+  const rows = [
+    { name: "pinned-one", innerHTML: '<span class="pin">pinned</span>' },
+    { name: "a", innerHTML: "a" },
+    { name: "b", innerHTML: "b" },
+  ];
+  // A random source that always picks the first slot makes the answer exact: the two unpinned
+  // rows swap, and the pinned row keeps the top.
+  assert.deepStrictEqual(
+    shuffle.order(rows, () => 0).map((row) => row.name),
+    ["pinned-one", "b", "a"],
+  );
+});
+
+test("the shuffle hands back a copy and leaves a list of one alone", () => {
+  const shuffle = require("./../site/assets/shuffle.js");
+  const rows = [{ name: "only", innerHTML: "only" }];
+  const out = shuffle.shuffled(rows, () => 0);
+  assert.deepStrictEqual(out, rows);
+  assert.notStrictEqual(out, rows);
+});
+
+test("a page with the board on it is shuffled once, and a page without it is left alone", () => {
+  const shuffle = require("./../site/assets/shuffle.js");
+  const rows = [
+    { name: "a", innerHTML: "a" },
+    { name: "b", innerHTML: "b" },
+  ];
+  const list = {
+    children: rows.slice(),
+    appendChild(row) {
+      const at = this.children.indexOf(row);
+      if (at !== -1) this.children.splice(at, 1);
+      this.children.push(row);
+    },
+  };
+  shuffle.start(
+    { getElementById: (id) => (id === "entries" ? list : null) },
+    () => 0,
+  );
+  assert.deepStrictEqual(
+    list.children.map((row) => row.name),
+    ["b", "a"],
+  );
+  const other = { getElementById: () => null };
+  assert.strictEqual(
+    shuffle.start(other, () => 0),
+    undefined,
+  );
+});
+
+test("a row that can be asked for its pin marker is asked, rather than searched as text", () => {
+  const shuffle = require("./../site/assets/shuffle.js");
+  const rows = [
+    {
+      name: "pinned",
+      querySelector: (selector) => (selector === ".pin" ? {} : null),
+    },
+    { name: "plain", querySelector: () => null },
+  ];
+  assert.deepStrictEqual(
+    shuffle.order(rows, () => 0).map((row) => row.name),
+    ["pinned", "plain"],
+  );
+});
+
+test("the script shuffles the page it is loaded on, and does nothing where there is no board", () => {
+  const rows = [
+    { name: "a", innerHTML: "a" },
+    { name: "b", innerHTML: "b" },
+  ];
+  const list = {
+    children: rows.slice(),
+    appendChild(row) {
+      const at = this.children.indexOf(row);
+      if (at !== -1) this.children.splice(at, 1);
+      this.children.push(row);
+    },
+  };
+  loadInBrowser(path.join(ROOT, "site", "assets", "shuffle.js"), {
+    getElementById: (id) => (id === "entries" ? list : null),
+  });
+  assert.strictEqual(list.children.length, 2);
+  loadInBrowser(path.join(ROOT, "site", "assets", "shuffle.js"), {
+    getElementById: () => null,
+  });
 });
