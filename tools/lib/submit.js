@@ -223,7 +223,7 @@ A submission is one link that starts with \`https://\` and one of the four categ
  * @param {any} entry
  */
 function duplicateComment(entry) {
-  return `Already on the board: <${SITE}/e/${entry.slug}/> (\`data/entries/${entry.slug}.json\`), posted by @${entry.uploader}. Nothing was opened for this issue, because one link is one entry.
+  return `Already on the board: <${SITE}/entry/${entry.slug}/> (\`data/entries/${entry.slug}.json\`), posted by @${entry.uploader}. Nothing was opened for this issue, because one link is one entry.
 
 If this is a different link, open a new submission with it.
 `;
@@ -241,7 +241,7 @@ function entryComment(entry, slug, read) {
     : "The page could not be read, so the title is the link itself, and the repair pass reads it again after the merge.";
   return `The entry is written: \`data/entries/${slug}.json\`, titled "${entry.title}".
 
-It publishes at <${SITE}/e/${slug}/> when the pull request merges. ${page}
+It publishes at <${SITE}/entry/${slug}/> when the pull request merges. ${page}
 `;
 }
 

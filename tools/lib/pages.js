@@ -108,7 +108,7 @@ function counters(board, where) {
       ? `<span class="here">${one(count, word)}</span>`
       : `<a href="${href}">${one(count, word)}</a>`;
   const button = add === "" ? "" : ` ${addEntryButton(`${base}add/`)}`;
-  return `<div class="tally">${item(board.entries.length, "link", home)} · ${item(board.categories.length, "category", `${base}c/`)} · ${item(peopleOf(board).length, "person", `${base}p/`)}${button}</div>`;
+  return `<div class="tally">${item(board.entries.length, "link", home)} · ${item(board.categories.length, "category", `${base}category/`)} · ${item(peopleOf(board).length, "person", `${base}person/`)}${button}</div>`;
 }
 
 /**
@@ -145,11 +145,11 @@ function entryItem(entry, board, base, others) {
   const more =
     others.length === 0
       ? ""
-      : ` · <a href="${base}e/${entry.slug}/">+${others.length} more</a>`;
+      : ` · <a href="${base}entry/${entry.slug}/">+${others.length} more</a>`;
   return `<li class="entry">
 <h3><a href="${escapeHtml(entry.url)}" rel="noopener noreferrer">${escapeHtml(entry.title)}</a> <span class="where">${icon}${escapeHtml(domain)}</span>${pin}</h3>
 ${entry.description === undefined ? "" : `<p class="description">${escapeHtml(entry.description)}</p>`}
-<p class="meta"><a href="${base}p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}c/${category.slug}/">${escapeHtml(category.name)}</a> · <a href="${base}e/${entry.slug}/">feedback</a>${more}</p>
+<p class="meta"><a href="${base}person/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time> · <a href="${base}category/${category.slug}/">${escapeHtml(category.name)}</a> · <a href="${base}entry/${entry.slug}/">feedback</a>${more}</p>
 </li>`;
 }
 
@@ -203,6 +203,9 @@ function feedbackBox(what) {
  * @param {string} slug
  */
 function counterLine(slug) {
+  // The key is the counter's, not the route's: it is what goatcounter has been recording
+  // under since the page existed, and moving it with the address would start the counts
+  // again from zero. The page moves to /entry/, the key stays e/<slug>.
   return `<p class="counter" data-count-key="e/${slug}" hidden><span data-count="opens"></span> opens · <span data-count="clicks"></span> clicks</p>`;
 }
 
@@ -385,7 +388,7 @@ function entryPage(board, entry, addEntryUrl) {
       : `<p class="also">Merged with ${others
           .map((slug) => {
             const other = board.entries.find((item) => item.slug === slug);
-            return `<a href="../../e/${slug}/">${escapeHtml(other.title)}</a>`;
+            return `<a href="../../entry/${slug}/">${escapeHtml(other.title)}</a>`;
           })
           .join(" and ")}. Each keeps its own page.</p>`;
   const thumb =
@@ -407,10 +410,10 @@ function entryPage(board, entry, addEntryUrl) {
       entry.description === undefined
         ? `${entry.title}, a link on semat.`
         : entry.description,
-    body: `<p class="crumb"><a href="../../c/${category.slug}/">${escapeHtml(category.name)}</a></p>
+    body: `<p class="crumb"><a href="../../category/${category.slug}/">${escapeHtml(category.name)}</a></p>
 <h1>${icon}${escapeHtml(entry.title)}</h1>
 ${entry.description === undefined ? "" : `<p class="description">${escapeHtml(entry.description)}</p>`}
-<p class="meta"><a href="../../p/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
+<p class="meta"><a href="../../person/${person.handle}/">${escapeHtml(person.name)}</a> · <time datetime="${entry.added}">${formatDate(entry.added)}</time></p>
 ${also}
 ${thumb}
 ${unmergeBox(board, entry)}

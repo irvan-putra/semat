@@ -1195,8 +1195,8 @@ test("the header carries the three counts and the button, and a count is plain o
     board.indexOf("</header>"),
   );
   assert.match(head, /<span class="here">1 link<\/span>/);
-  assert.match(head, /<a href="c\/">2 categories<\/a>/);
-  assert.match(head, /<a href="p\/">1 person<\/a>/);
+  assert.match(head, /<a href="category\/">2 categories<\/a>/);
+  assert.match(head, /<a href="person\/">1 person<\/a>/);
   assert.match(
     head,
     /class="button" href="add\/" aria-label="Add a link">\+<\/a>/,
@@ -1209,7 +1209,7 @@ test("the header carries the three counts and the button, and a count is plain o
   );
   assert.match(categoriesHead, /<a href="..\/">1 link<\/a>/);
   assert.match(categoriesHead, /<span class="here">2 categories<\/span>/);
-  assert.match(categoriesHead, /<a href="..\/p\/">1 person<\/a>/);
+  assert.match(categoriesHead, /<a href="..\/person\/">1 person<\/a>/);
 
   const people = pages.peoplePage(data, "https://example.org/new");
   const peopleHead = people.slice(
@@ -1217,7 +1217,7 @@ test("the header carries the three counts and the button, and a count is plain o
     people.indexOf("</header>"),
   );
   assert.match(peopleHead, /<a href="..\/">1 link<\/a>/);
-  assert.match(peopleHead, /<a href="..\/c\/">2 categories<\/a>/);
+  assert.match(peopleHead, /<a href="..\/category\/">2 categories<\/a>/);
   assert.match(peopleHead, /<span class="here">1 person<\/span>/);
 });
 
@@ -1332,7 +1332,7 @@ test("the board is one list: the pinned entry first, then newest first, with the
     "https://github.com/irvan-putra/semat/new/main?filename=x",
   );
   assert.match(html, /class="pin"/);
-  assert.match(html, /href="c\/reading\/">Reading<\/a>/);
+  assert.match(html, /href="category\/reading\/">Reading<\/a>/);
   assert.match(html, /Feedback/);
   assert.doesNotMatch(html, /<h2[^>]*>Pinned/);
   assert.doesNotMatch(html, /<h2 id="c-/);
@@ -1523,7 +1523,7 @@ test("two merged entries are one row that counts the other and points at the pag
   assert.deepEqual(board.validate(data), []);
   const html = pages.indexPage(data, "https://example.org/new");
   assert.equal((html.match(/<li class="entry">/g) || []).length, 1);
-  assert.match(html, /href="e\/first\/">\+1 more/);
+  assert.match(html, /href="entry\/first\/">\+1 more/);
   assert.equal((html.match(/\+1 more/g) || []).length, 1);
 });
 
@@ -1532,15 +1532,15 @@ test("a merge never takes an entry's own page away, and each page names the othe
   const files = site
     .pageFiles(data, "https://example.org/new")
     .map((page) => page.file);
-  assert.ok(files.includes("e/first/index.html"));
-  assert.ok(files.includes("e/second/index.html"));
+  assert.ok(files.includes("entry/first/index.html"));
+  assert.ok(files.includes("entry/second/index.html"));
   assert.match(
     pages.entryPage(data, data.entries[0]),
-    /Merged with <a href="..\/..\/e\/second\/">Second<\/a>\. Each keeps its own page\./,
+    /Merged with <a href="..\/..\/entry\/second\/">Second<\/a>\. Each keeps its own page\./,
   );
   assert.match(
     pages.entryPage(data, data.entries[1]),
-    /Merged with <a href="..\/..\/e\/first\/">First<\/a>\./,
+    /Merged with <a href="..\/..\/entry\/first\/">First<\/a>\./,
   );
 });
 
@@ -1684,14 +1684,14 @@ test("every page the board has is in the list", () => {
   const files = site.pageFiles(boardOf()).map((page) => page.file);
   assert.deepEqual(files, [
     "index.html",
-    "c/index.html",
-    "p/index.html",
+    "category/index.html",
+    "person/index.html",
     "guide/index.html",
     "add/index.html",
-    "c/tools/index.html",
-    "c/reading/index.html",
-    "p/eka/index.html",
-    "e/an-entry/index.html",
+    "category/tools/index.html",
+    "category/reading/index.html",
+    "person/eka/index.html",
+    "entry/an-entry/index.html",
   ]);
 });
 
@@ -1700,7 +1700,9 @@ test("the build writes every page and copies the assets", () => {
   const outDir = path.join(root, "_site");
   const result = site.buildSite({ root, outDir });
   assert.deepEqual(result, { assets: 7, pages: 9 });
-  assert.ok(fs.existsSync(path.join(outDir, "e", "an-entry", "index.html")));
+  assert.ok(
+    fs.existsSync(path.join(outDir, "entry", "an-entry", "index.html")),
+  );
   assert.ok(fs.existsSync(path.join(outDir, "assets", "site.css")));
 });
 
@@ -1727,13 +1729,16 @@ test("only another host or a mail address is external", () => {
   assert.equal(checks.isExternal("http://example.org"), true);
   assert.equal(checks.isExternal("mailto:eka@example.org"), true);
   assert.equal(checks.isExternal("//example.org"), true);
-  assert.equal(checks.isExternal("c/tools/"), false);
+  assert.equal(checks.isExternal("category/tools/"), false);
 });
 
 test("localLinks keeps the local ones and drops the rest", () => {
   const html =
-    '<a href="c/tools/">x</a><a href="https://example.org">y</a><img src="assets/a.png">';
-  assert.deepEqual(checks.localLinks(html), ["c/tools/", "assets/a.png"]);
+    '<a href="category/tools/">x</a><a href="https://example.org">y</a><img src="assets/a.png">';
+  assert.deepEqual(checks.localLinks(html), [
+    "category/tools/",
+    "assets/a.png",
+  ]);
 });
 
 test("htmlFiles walks the built pages", () => {
@@ -1965,7 +1970,7 @@ test("the guide page states the fields, the categories and a prompt to copy", ()
   assert.match(html, /data-add-entry/);
   assert.match(
     pages.indexPage(board, "https://example.org/new"),
-    /<a href="g\/">Guide<\/a>/,
+    /<a href="guide\/">Guide<\/a>/,
   );
 });
 
@@ -2723,7 +2728,7 @@ test("a link the board already carries opens nothing, and says which entry has i
   assert.deepEqual(result.existing, { slug: "an-entry", uploader: "eka" });
   assert.match(
     result.comment,
-    /Already on the board: <https:\/\/vanipy.com\/semat\/e\/an-entry\/>/,
+    /Already on the board: <https:\/\/vanipy.com\/semat\/entry\/an-entry\/>/,
   );
   assert.deepEqual(fs.readdirSync(path.join(root, "data", "entries")), [
     "an-entry.json",
@@ -2938,7 +2943,7 @@ test("the form is one box and four buttons, sent to GitHub's own new-issue scree
   assert.match(html, /name="category" value="tools" checked/);
   assert.match(html, /name="category" value="reading" required/);
   assert.match(html, /aria-label="Add a link">\+<\/a>/);
-  assert.match(html, /<a href="\.\.\/g\/#adding">The guide<\/a>/);
+  assert.match(html, /<a href="\.\.\/guide\/#adding">Guide<\/a>/);
 });
 
 test("an entry with no description is a row without a line, and a page described by its title", () => {
