@@ -3643,3 +3643,95 @@ test("every shape of a YouTube address names the same video id", () => {
   assert.strictEqual(idOf("https://www.youtube.com/watch?v="), null);
   assert.strictEqual(idOf("not a url"), null);
 });
+
+test("the people page is shuffled by the same code as the board", () => {
+  const data = boardOf({
+    people: [
+      { handle: "eka", name: "Eka" },
+      { handle: "budi", name: "Budi" },
+    ],
+    entries: [
+      { slug: "one", ...entry({ uploader: "eka" }) },
+      {
+        slug: "two",
+        ...entry({ uploader: "budi", url: "https://example.org/b" }),
+      },
+    ],
+  });
+  const html = pages.peoplePage(data);
+  assert.match(html, /<ul class="entries" data-shuffle>/);
+});
+
+test("a list marked data-shuffle is put in a random order, once", () => {
+  const shuffle = require("./../site/assets/shuffle.js");
+  const rows = [
+    { name: "a", innerHTML: "a" },
+    { name: "b", innerHTML: "b" },
+    { name: "c", innerHTML: "c" },
+  ];
+  const people = {
+    children: rows.slice(),
+    appendChild(row) {
+      const at = this.children.indexOf(row);
+      if (at !== -1) this.children.splice(at, 1);
+      this.children.push(row);
+    },
+  };
+  const doc = {
+    getElementById: () => null,
+    querySelectorAll: (selector) =>
+      selector === "[data-shuffle]" ? [people] : [],
+  };
+  assert.deepStrictEqual(shuffle.lists(doc), [people]);
+  shuffle.start(doc, () => 0);
+  assert.deepStrictEqual(
+    people.children.map((row) => row.name),
+    ["b", "c", "a"],
+  );
+});
+
+test("the board and a marked list on the same page are both shuffled, and neither twice", () => {
+  const shuffle = require("./../site/assets/shuffle.js");
+  const makeList = (names) => ({
+    children: names.map((name) => ({ name, innerHTML: name })),
+    appendChild(row) {
+      const at = this.children.indexOf(row);
+      if (at !== -1) this.children.splice(at, 1);
+      this.children.push(row);
+    },
+  });
+  const board = makeList(["x", "y"]);
+  const people = makeList(["p", "q"]);
+  const doc = {
+    getElementById: (id) =>
+      id === "entries" ? { querySelector: () => board } : null,
+    querySelectorAll: () => [board, people],
+  };
+  assert.deepStrictEqual(shuffle.lists(doc), [board, people]);
+  shuffle.start(doc, () => 0);
+  assert.deepStrictEqual(
+    board.children.map((r) => r.name),
+    ["y", "x"],
+  );
+  assert.deepStrictEqual(
+    people.children.map((r) => r.name),
+    ["q", "p"],
+  );
+});
+
+test("a page whose document cannot be queried for marked lists still shuffles its board", () => {
+  const shuffle = require("./../site/assets/shuffle.js");
+  const board = {
+    children: [
+      { name: "a", innerHTML: "a" },
+      { name: "b", innerHTML: "b" },
+    ],
+    appendChild(row) {
+      const at = this.children.indexOf(row);
+      if (at !== -1) this.children.splice(at, 1);
+      this.children.push(row);
+    },
+  };
+  const doc = { getElementById: () => ({ querySelector: () => board }) };
+  assert.deepStrictEqual(shuffle.lists(doc), [board]);
+});

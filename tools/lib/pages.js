@@ -324,7 +324,7 @@ ${person.bio === "" ? "" : `<p class="description">${escapeHtml(person.bio)}</p>
     title: "People: semat",
     description: "Everyone who has posted a link to the board.",
     body: `<h1>People</h1>
-<ul class="entries">
+<ul class="entries" data-shuffle>
 ${rows}
 </ul>
 ${feedbackBox("the people list")}`,

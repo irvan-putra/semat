@@ -52,24 +52,50 @@
   }
 
   /**
-   * Put the list in that order, once. A page with no list is every other page on the site.
+   * The lists on this page that are drawn in a random order: the board's own list, and any list
+   * marked data-shuffle. One implementation for both, so the home page and the people page cannot
+   * drift apart (Irvan, 1 January 2027: the people page shuffles the same way the home page does).
+   * @param {Document} doc
+   */
+  function lists(doc) {
+    var found = [];
+    var wrap = doc.getElementById("entries");
+    if (wrap) {
+      // The board is a <ul> inside the wrapper, so the rows are the list's children rather than
+      // the wrapper's: shuffling the wrapper would move the one list it holds and nothing else.
+      found.push(wrap.querySelector("ul") || wrap);
+    }
+    var marked = doc.querySelectorAll
+      ? doc.querySelectorAll("[data-shuffle]")
+      : [];
+    Array.prototype.forEach.call(marked, function (list) {
+      if (found.indexOf(list) === -1) found.push(list);
+    });
+    return found;
+  }
+
+  /**
+   * Put each of those lists in that order, once. A page with none of them is every other page on
+   * the site.
    * @param {Document} doc
    * @param {() => number} random
    */
   function start(doc, random) {
-    var wrap = doc.getElementById("entries");
-    if (!wrap) return;
-    // The board is a <ul> inside the wrapper, so the rows are the list's children rather than the
-    // wrapper's: shuffling the wrapper would move the one list it holds and nothing else.
-    var list = wrap.querySelector("ul") || wrap;
-    var rows = Array.prototype.slice.call(list.children);
-    order(rows, random).forEach(function (row) {
-      list.appendChild(row);
+    lists(doc).forEach(function (list) {
+      var rows = Array.prototype.slice.call(list.children);
+      order(rows, random).forEach(function (row) {
+        list.appendChild(row);
+      });
     });
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { order: order, shuffled: shuffled, start: start };
+    module.exports = {
+      lists: lists,
+      order: order,
+      shuffled: shuffled,
+      start: start,
+    };
   }
   if (typeof document !== "undefined" && document !== null) {
     start(document, Math.random);
