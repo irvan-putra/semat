@@ -337,16 +337,19 @@ function personPage(board, person, addEntryUrl) {
   const entries = byNewest(
     board.entries.filter((entry) => entry.uploader === person.handle),
   );
-  const links = Object.entries(person.links);
-  const linkList =
-    links.length === 0
-      ? ""
-      : `<p class="elsewhere">${links
-          .map(
-            ([name, url]) =>
-              `<a href="${escapeHtml(url)}" rel="noopener noreferrer">${escapeHtml(name)}</a>`,
-          )
-          .join(" · ")}</p>`;
+  // The handle is a GitHub handle, so the profile link is part of the page rather than something a
+  // person has to write a file for. data/people/<handle>.json is optional: it adds a bio and any
+  // other link, and a file that names its own GitHub link keeps it (Irvan, 1 January 2027).
+  const links = {
+    GitHub: `https://github.com/${person.handle}`,
+    ...person.links,
+  };
+  const linkList = `<p class="elsewhere">${Object.entries(links)
+    .map(
+      ([name, url]) =>
+        `<a href="${escapeHtml(url)}" rel="noopener noreferrer">${escapeHtml(name)}</a>`,
+    )
+    .join(" · ")}</p>`;
   return layout({
     base: "../../",
     nav: counters(board, {

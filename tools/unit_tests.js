@@ -1379,10 +1379,28 @@ test("a person page shows the links they post and their own links", () => {
   assert.match(html, /1 link posted/);
 });
 
-test("a person with no links of their own, and none posted, gets no link list and a zero", () => {
+test("a person with no file at all still gets the GitHub link, and no invented bio", () => {
+  // The handle is a GitHub handle, so the link is the page's own: a profile file adds a bio and any
+  // other link, and its absence is not a page missing something obvious (Irvan, 1 January 2027).
+  const data = boardOf({
+    people: [],
+    entries: [{ slug: "an-entry", ...entry() }],
+  });
+  const html = pages.personPage(data, board.peopleOf(data)[0]);
+  assert.match(html, /class="elsewhere"/);
+  assert.match(
+    html,
+    /<a href="https:\/\/github.com\/eka" rel="noopener noreferrer">GitHub<\/a>/,
+  );
+  // The feedback box carries a note of its own, so what is asked is that nothing sits between the
+  // heading and the link list: no bio was invented for a handle nobody wrote a file for.
+  assert.doesNotMatch(html, /<\/h1>\s*<p class="note">/);
+});
+
+test("a person with no links of their own, and none posted, still gets the GitHub link", () => {
   const data = boardOf({ entries: [] });
   const html = pages.personPage(data, data.people[0]);
-  assert.doesNotMatch(html, /class="elsewhere"/);
+  assert.match(html, /href="https:\/\/github.com\/eka"/);
   assert.match(html, /0 links posted/);
   assert.match(html, /Nothing here yet\./);
 });
