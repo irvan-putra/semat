@@ -1379,19 +1379,84 @@ test("a person page shows the links they post and their own links", () => {
   assert.match(html, /1 link posted/);
 });
 
-test("a person file may carry a name alone, and the page shows no bio", () => {
-  // The file is optional for the bio and the links: the name is worth having on its own, and the
-  // GitHub link is built from the handle rather than written in the file (Irvan, 1 January 2027).
+test("a person file's github field has to look like a GitHub handle", () => {
+  // The field is a handle, not an address: the link is built from it, so a value that is not a
+  // handle is a problem to fix in the file rather than a link to draw.
+  const problems = board.validate(
+    boardOf({
+      people: [
+        { handle: "eka", name: "Eka", github: "https://github.com/eka" },
+      ],
+    }),
+  );
+  assert.ok(
+    problems.some((problem) => /github handle/.test(problem)),
+    problems.join("; "),
+  );
+});
+
+test("a person file may carry a name alone, and the page then has no GitHub link", () => {
+  // A person whose GitHub account is not known: the file is their page, it carries the name they
+  // are known by, and with no handle there is no link to build (Irvan, 1 January 2027).
   const data = boardOf({
-    people: [{ handle: "eka", name: "Eka Saputra" }],
-    entries: [{ slug: "an-entry", ...entry() }],
+    people: [{ handle: "andi-christian", name: "Andi Christian" }],
+    entries: [{ slug: "an-entry", ...entry({ uploader: "andi-christian" }) }],
   });
-  const problems = [];
-  const html = pages.personPage(data, board.peopleOf(data)[0]);
-  assert.deepEqual(problems, []);
-  assert.match(html, /<h1>Eka Saputra<\/h1>/);
-  assert.match(html, /href="https:\/\/github.com\/eka"/);
+  const html = pages.personPage(data, board.personFor(data, "andi-christian"));
+  assert.match(html, /<h1>Andi Christian<\/h1>/);
+  // The feedback box names GitHub for its sign-in, so what is asked is that the page has no link
+  // list at all: with no handle there is nothing to link to.
+  assert.doesNotMatch(html, /<p class="elsewhere">/);
   assert.doesNotMatch(html, /<\/h1>\s*<p class="note">/);
+});
+
+test("a person file that names a handle links to it, and keeps the page it already had", () => {
+  // The handle arriving later is one field in the file: the page address is the file's own name, so
+  // it does not move when the handle turns up.
+  const data = boardOf({
+    people: [
+      {
+        handle: "andi-christian",
+        name: "Andi Christian",
+        github: "andichristian",
+      },
+    ],
+    entries: [{ slug: "an-entry", ...entry({ uploader: "andi-christian" }) }],
+  });
+  const person = board.personFor(data, "andi-christian");
+  const html = pages.personPage(data, person);
+  assert.strictEqual(
+    person.handle,
+    "andi-christian",
+    "the page keeps its address",
+  );
+  assert.match(html, /href="https:\/\/github.com\/andichristian"/);
+});
+
+test("an entry that names the handle lands on the same page as one that names the file", () => {
+  // Two entries, one written through the form with the GitHub handle and one naming the person's
+  // file, are one person and one page rather than two.
+  const data = boardOf({
+    people: [
+      {
+        handle: "andi-christian",
+        name: "Andi Christian",
+        github: "andichristian",
+      },
+    ],
+    entries: [
+      { slug: "one", ...entry({ uploader: "andi-christian" }) },
+      { slug: "two", ...entry({ uploader: "andichristian" }) },
+    ],
+  });
+  const people = board.peopleOf(data);
+  assert.strictEqual(people.length, 1, "one person, not two");
+  assert.strictEqual(
+    board.personFor(data, "andichristian").handle,
+    "andi-christian",
+  );
+  const html = pages.personPage(data, people[0]);
+  assert.match(html, /2 links posted/);
 });
 
 test("a person with no file at all still gets the GitHub link, and no invented bio", () => {
@@ -1412,9 +1477,12 @@ test("a person with no file at all still gets the GitHub link, and no invented b
   assert.doesNotMatch(html, /<\/h1>\s*<p class="note">/);
 });
 
-test("a person with no links of their own, and none posted, still gets the GitHub link", () => {
-  const data = boardOf({ entries: [] });
-  const html = pages.personPage(data, data.people[0]);
+test("a person with no links of their own and none posted says so, and a handle links", () => {
+  const withHandle = boardOf({
+    people: [{ handle: "eka", name: "Eka", github: "eka" }],
+    entries: [],
+  });
+  const html = pages.personPage(withHandle, withHandle.people[0]);
   assert.match(html, /href="https:\/\/github.com\/eka"/);
   assert.match(html, /0 links posted/);
   assert.match(html, /Nothing here yet\./);

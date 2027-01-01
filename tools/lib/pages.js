@@ -6,7 +6,7 @@
 // the built pages and fails a link that does not resolve, which is what keeps that honest.
 "use strict";
 
-const { byNewest, mergeGroups, peopleOf } = require("./board");
+const { byNewest, mergeGroups, peopleOf, personFor } = require("./board");
 
 const REPO = "https://github.com/irvan-putra/semat";
 
@@ -135,7 +135,7 @@ function entryItem(entry, board, base, others) {
   const category = board.categories.find(
     (item) => item.slug === entry.category,
   );
-  const person = peopleOf(board).find((item) => item.handle === entry.uploader);
+  const person = personFor(board, entry.uploader);
   const pin = entry.pinned === true ? ' <span class="pin">pinned</span>' : "";
   const icon =
     entry.favicon === undefined
@@ -283,7 +283,7 @@ function peoplePage(board, addEntryUrl) {
   const rows = peopleOf(board)
     .map((person) => {
       const count = board.entries.filter(
-        (entry) => entry.uploader === person.handle,
+        (entry) => personFor(board, entry.uploader).handle === person.handle,
       ).length;
       return `<li class="entry">
 <h3><a href="${person.handle}/">${escapeHtml(person.name)}</a></h3>
@@ -335,21 +335,28 @@ ${feedbackBox(`the ${category.name} list`)}`,
  */
 function personPage(board, person, addEntryUrl) {
   const entries = byNewest(
-    board.entries.filter((entry) => entry.uploader === person.handle),
+    board.entries.filter(
+      (entry) => personFor(board, entry.uploader).handle === person.handle,
+    ),
   );
   // The handle is a GitHub handle, so the profile link is part of the page rather than something a
   // person has to write a file for. data/people/<handle>.json is optional: it adds a bio and any
   // other link, and a file that names its own GitHub link keeps it (Irvan, 1 January 2027).
   const links = {
-    GitHub: `https://github.com/${person.handle}`,
+    ...(person.github ? { GitHub: `https://github.com/${person.github}` } : {}),
     ...person.links,
   };
-  const linkList = `<p class="elsewhere">${Object.entries(links)
-    .map(
-      ([name, url]) =>
-        `<a href="${escapeHtml(url)}" rel="noopener noreferrer">${escapeHtml(name)}</a>`,
-    )
-    .join(" · ")}</p>`;
+  // A person whose GitHub account is not known has nothing to list: the page carries their name
+  // and their links, and draws no empty paragraph for a link it does not have.
+  const linkList =
+    Object.keys(links).length === 0
+      ? ""
+      : `<p class="elsewhere">${Object.entries(links)
+          .map(
+            ([name, url]) =>
+              `<a href="${escapeHtml(url)}" rel="noopener noreferrer">${escapeHtml(name)}</a>`,
+          )
+          .join(" · ")}</p>`;
   return layout({
     base: "../../",
     nav: counters(board, {
@@ -376,7 +383,7 @@ function entryPage(board, entry, addEntryUrl) {
   const category = board.categories.find(
     (item) => item.slug === entry.category,
   );
-  const person = peopleOf(board).find((item) => item.handle === entry.uploader);
+  const person = personFor(board, entry.uploader);
   const groups = mergeGroups(
     mergesOf(board),
     board.entries.map((item) => item.slug),

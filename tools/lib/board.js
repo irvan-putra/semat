@@ -30,7 +30,7 @@ const ENTRY_KEYS = [
 // from the page instead. An entry whose page gives none has no description, and that is a row
 // without a line rather than a missing field.
 const ENTRY_REQUIRED = ["category", "title", "uploader", "url"];
-const PERSON_KEYS = ["bio", "handle", "links", "name"];
+const PERSON_KEYS = ["bio", "github", "handle", "links", "name"];
 // A person file is optional for the bio and the links: the handle is the name until someone
 // writes a better one, and the GitHub link is built from the handle (Irvan, 1 January 2027).
 const PERSON_REQUIRED = ["name"];
@@ -297,6 +297,13 @@ function checkPeople(people, problems) {
     seen.push(person.handle);
     if (!isText(person.name, 60))
       problems.push(`${label}: the name is 1 to 60 characters`);
+    if (
+      person.github !== undefined &&
+      !GITHUB_HANDLE.test(String(person.github))
+    )
+      problems.push(
+        `${label}: the github handle is letters, digits and single hyphens, 39 at most`,
+      );
     if (person.bio !== undefined && !isText(person.bio, 200))
       problems.push(`${label}: the bio is 1 to 200 characters`);
     if (person.links !== undefined) {
@@ -496,22 +503,52 @@ function byNewest(entries) {
 function peopleOf(board) {
   const written = board.people.map((person) => ({
     bio: "",
+    github: "",
     links: {},
     ...person,
   }));
-  const known = written.map((person) => person.handle);
+  // A person answers to two names when their file names a GitHub handle: the file's own name, which
+  // is the page's address, and the handle, which is what a submission through the form writes. Both
+  // have to land on one page, or one person splits into two the first time an entry arrives through
+  // the form (Irvan, 1 January 2027).
+  const known = written.flatMap((person) =>
+    [person.handle, person.github]
+      .filter((name) => typeof name === "string" && name !== "")
+      .map((name) => name.toLowerCase()),
+  );
   const fromEntries = board.entries
-    .filter((entry) => !known.includes(entry.uploader))
+    .filter((entry) => !known.includes(String(entry.uploader).toLowerCase()))
     .map((entry) => entry.uploader);
   return [
     ...written,
     ...[...new Set(fromEntries)].sort().map((handle) => ({
       bio: "",
+      github: handle,
       handle,
       links: {},
       name: handle,
     })),
   ];
+}
+
+/**
+ * The person an uploader names. An entry may name a person file's own name or that person's GitHub
+ * handle, and both answer with the one person, so a person never splits into two pages.
+ * @param {{people: any[], entries: any[]}} board
+ * @param {string} uploader
+ */
+function personFor(board, uploader) {
+  const wanted = String(uploader).toLowerCase();
+  const people = peopleOf(board);
+  return (
+    people.find((person) => String(person.handle).toLowerCase() === wanted) ||
+    people.find(
+      (person) =>
+        typeof person.github === "string" &&
+        person.github !== "" &&
+        person.github.toLowerCase() === wanted,
+    )
+  );
 }
 
 /**
@@ -564,6 +601,7 @@ module.exports = {
   MERGES_FILE,
   mergeGroups,
   peopleOf,
+  personFor,
   isDate,
   isHttpsUrl,
   loadBoard,
