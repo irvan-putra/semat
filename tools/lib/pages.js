@@ -239,7 +239,10 @@ function entryList(entries, board, base) {
       others: group.filter((slug) => slug !== entry.slug),
     });
   }
-  return `<ul class="entries">
+  // Every list of entries is drawn by this one function, so marking it here is what makes the board,
+  // a category page and a person page shuffle the same way: one marker, one implementation
+  // (Irvan, 1 January 2027: "randomize the order inside category and person page").
+  return `<ul class="entries" data-shuffle>
 ${rows.map((row) => entryItem(row.entry, board, base, row.others)).join("\n")}
 </ul>`;
 }

@@ -3777,3 +3777,17 @@ test("a link that carries a query string still resolves to the file on disk", ()
   );
   assert.deepEqual(checks.checkSiteLinks(outDir).problems, []);
 });
+
+test("a category page and a person page each mark their entry list for the shuffle", () => {
+  const data = boardOf({
+    people: [{ handle: "eka", name: "Eka" }],
+    entries: [
+      { slug: "an-entry", ...entry() },
+      { slug: "another-entry", ...entry({ url: "https://example.test/two" }) },
+    ],
+  });
+  const category = pages.categoryPage(data, data.categories[0], "");
+  const person = pages.personPage(data, data.people[0], "");
+  assert.match(category, /<ul class="entries" data-shuffle>/);
+  assert.match(person, /<ul class="entries" data-shuffle>/);
+});
