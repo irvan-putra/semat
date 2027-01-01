@@ -1379,6 +1379,21 @@ test("a person page shows the links they post and their own links", () => {
   assert.match(html, /1 link posted/);
 });
 
+test("a person file may carry a name alone, and the page shows no bio", () => {
+  // The file is optional for the bio and the links: the name is worth having on its own, and the
+  // GitHub link is built from the handle rather than written in the file (Irvan, 1 January 2027).
+  const data = boardOf({
+    people: [{ handle: "eka", name: "Eka Saputra" }],
+    entries: [{ slug: "an-entry", ...entry() }],
+  });
+  const problems = [];
+  const html = pages.personPage(data, board.peopleOf(data)[0]);
+  assert.deepEqual(problems, []);
+  assert.match(html, /<h1>Eka Saputra<\/h1>/);
+  assert.match(html, /href="https:\/\/github.com\/eka"/);
+  assert.doesNotMatch(html, /<\/h1>\s*<p class="note">/);
+});
+
 test("a person with no file at all still gets the GitHub link, and no invented bio", () => {
   // The handle is a GitHub handle, so the link is the page's own: a profile file adds a bio and any
   // other link, and its absence is not a page missing something obvious (Irvan, 1 January 2027).

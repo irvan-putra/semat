@@ -31,7 +31,9 @@ const ENTRY_KEYS = [
 // without a line rather than a missing field.
 const ENTRY_REQUIRED = ["category", "title", "uploader", "url"];
 const PERSON_KEYS = ["bio", "handle", "links", "name"];
-const PERSON_REQUIRED = ["bio", "name"];
+// A person file is optional for the bio and the links: the handle is the name until someone
+// writes a better one, and the GitHub link is built from the handle (Irvan, 1 January 2027).
+const PERSON_REQUIRED = ["name"];
 const CATEGORY_KEYS = ["description", "name", "slug"];
 const MERGE_KEYS = ["a", "b", "by", "date", "id", "status"];
 const MERGE_REQUIRED = ["a", "b", "by", "date", "id"];
@@ -295,7 +297,7 @@ function checkPeople(people, problems) {
     seen.push(person.handle);
     if (!isText(person.name, 60))
       problems.push(`${label}: the name is 1 to 60 characters`);
-    if (!isText(person.bio, 200))
+    if (person.bio !== undefined && !isText(person.bio, 200))
       problems.push(`${label}: the bio is 1 to 200 characters`);
     if (person.links !== undefined) {
       for (const [name, url] of Object.entries(person.links)) {
@@ -492,7 +494,11 @@ function byNewest(entries) {
  * @param {{people: any[], entries: any[]}} board
  */
 function peopleOf(board) {
-  const written = board.people.map((person) => ({ links: {}, ...person }));
+  const written = board.people.map((person) => ({
+    bio: "",
+    links: {},
+    ...person,
+  }));
   const known = written.map((person) => person.handle);
   const fromEntries = board.entries
     .filter((entry) => !known.includes(entry.uploader))
