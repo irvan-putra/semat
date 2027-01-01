@@ -1968,10 +1968,6 @@ test("the guide page states the fields, the categories and a prompt to copy", ()
   assert.match(html, /One link is one file/);
   assert.match(html, /There is no date field/);
   assert.match(html, /data-add-entry/);
-  assert.match(
-    pages.indexPage(board, "https://example.org/new"),
-    /<a href="guide\/">Guide<\/a>/,
-  );
 });
 
 test("the copy button puts the prompt on the clipboard, and selects it when it cannot", async () => {
@@ -2318,7 +2314,7 @@ test("each command says what it did, and fails when the board or a link is wrong
   assert.equal(cli.runEntries(paths, out), 0);
   assert.deepEqual(said, [
     "build: 9 pages and 7 assets in _site/",
-    "links: 120 local links in 9 pages, 0 problem(s)",
+    "links: 119 local links in 9 pages, 0 problem(s)",
     "entries: 1 files, 0 problem(s)",
   ]);
 

@@ -237,7 +237,6 @@ function indexPage(board, addEntryUrl) {
     body: `<div id="entries">
 ${entryList([...pinned, ...rest], board, "")}
 </div>
-<p class="hint"><a href="guide/">Guide</a>, the four categories, and a prompt for your assistant.</p>
 ${feedbackBox("the board")}`,
   });
 }
