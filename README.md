@@ -55,8 +55,8 @@ written for an assistant to read directly.
 
 ## Where it stands
 
-**Built.** The board as one dense list, pinned first, with each row's site, description, person,
-date and category. One box to submit a link: the form asks for the link and one of the four
+**Built.** The board as one dense list, with each row's site, description, person, date and
+category. One box to submit a link: the form asks for the link and one of the four
 categories, and a workflow reads the page, writes the entry and opens the pull request
 ([#19](https://github.com/irvan-putra/semat/issues/19)). Cards that fill themselves from the page
 they link to, an entry's date taken from the commit that added its file rather than typed, and a
@@ -66,11 +66,10 @@ and the way out of a merge on the entry's own page
 [AGENTS.md](AGENTS.md), so a person or their assistant knows what a file must contain. A count of
 opens per page and per link.
 
-**Open.**
-
-- [#15 An entry should be a URL, and everything else derived](https://github.com/irvan-putra/semat/issues/15):
-  the title, description, picture and icon now come from the page. The category is still four
-  buttons a person picks, so what is left on the issue is whether anything should suggest one.
+**Open.** Nothing open right now. What is settled stays on its issue rather than here: an entry is
+a URL with everything else derived from the page
+([#15](https://github.com/irvan-putra/semat/issues/15)), the guide page and [AGENTS.md](AGENTS.md)
+say what a file must contain ([#17](https://github.com/irvan-putra/semat/issues/17)).
 
 **Ruled out.** A weekly check of every link, which would have the board reaching into other
 people's servers on a schedule. He does not want that, so a dead link is fixed by whoever notices

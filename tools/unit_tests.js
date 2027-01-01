@@ -3170,6 +3170,7 @@ test("the pin is the owner's to set: nothing a submitter is offered mentions it"
     assert.doesNotMatch(html, /pinned/i, `the ${name} page mentions pinning`);
   }
   const filesToRead = [
+    "README.md",
     "AGENTS.md",
     "data/entry-template.json",
     ".github/ISSUE_TEMPLATE/submit.yml",
