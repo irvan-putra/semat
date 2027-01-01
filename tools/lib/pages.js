@@ -379,6 +379,7 @@ function personPage(board, person, addEntryUrl) {
   const links = {
     ...(person.github ? { GitHub: `https://github.com/${person.github}` } : {}),
     ...(person.linkedin ? { LinkedIn: person.linkedin } : {}),
+    ...(person.youtube ? { YouTube: person.youtube } : {}),
     ...person.links,
   };
   // A person whose GitHub account is not known has nothing to list: the page carries their name

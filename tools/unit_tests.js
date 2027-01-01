@@ -3569,3 +3569,56 @@ test("a row says which repository it is, and a site row still says its own name"
   assert.match(html, /example\.org/);
   assert.match(html, /<span class="where">github\.com<\/span>/);
 });
+
+test("a person with a YouTube channel lists it beside the other profiles", () => {
+  const data = boardOf({
+    people: [
+      {
+        handle: "reynaldi-somantri",
+        name: "Reynaldi Somantri",
+        youtube: "https://www.youtube.com/@reynaldisomantri",
+      },
+    ],
+    entries: [
+      { slug: "an-entry", ...entry({ uploader: "reynaldi-somantri" }) },
+    ],
+  });
+  const html = pages.personPage(
+    data,
+    board.personFor(data, "reynaldi-somantri"),
+  );
+  assert.match(
+    html,
+    /href="https:\/\/www\.youtube\.com\/@reynaldisomantri"[^>]*>YouTube<\/a>/,
+  );
+});
+
+test("a youtube field that is not an address on youtube.com is refused by name", () => {
+  const data = boardOf({
+    people: [{ handle: "eka", name: "Eka", youtube: "https://vimeo.com/eka" }],
+  });
+  const problems = board.validate(data);
+  assert.ok(
+    problems.some((problem) =>
+      problem.includes(
+        "data/people/eka.json: the youtube address is an https address on youtube.com",
+      ),
+    ),
+    problems.join("\n"),
+  );
+});
+
+test("a youtube field that is not an address at all is refused by name", () => {
+  const data = boardOf({
+    people: [{ handle: "eka", name: "Eka", youtube: "reynaldisomantri" }],
+  });
+  assert.ok(
+    board
+      .validate(data)
+      .some((problem) =>
+        problem.includes(
+          "the youtube address is an https address on youtube.com",
+        ),
+      ),
+  );
+});

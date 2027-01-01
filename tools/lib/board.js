@@ -33,7 +33,15 @@ const ENTRY_KEYS = [
 // from the page instead. An entry whose page gives none has no description, and that is a row
 // without a line rather than a missing field.
 const ENTRY_REQUIRED = ["category", "title", "uploader", "url"];
-const PERSON_KEYS = ["bio", "github", "handle", "linkedin", "links", "name"];
+const PERSON_KEYS = [
+  "bio",
+  "github",
+  "handle",
+  "linkedin",
+  "links",
+  "name",
+  "youtube",
+];
 // A person file is optional for the bio and the links: the handle is the name until someone
 // writes a better one, and the GitHub link is built from the handle (Irvan, 1 January 2027).
 const PERSON_REQUIRED = ["name"];
@@ -323,6 +331,21 @@ function checkPeople(people, problems) {
           `${label}: the linkedin address is an https address on linkedin.com`,
         );
     }
+    // A person may also be known by a YouTube channel, the same way as a LinkedIn profile: optional,
+    // named by the channel's own address, and drawn with the other links (Irvan, 1 January 2027).
+    if (person.youtube !== undefined) {
+      const youtube = String(person.youtube);
+      let host = "";
+      try {
+        host = new URL(youtube).hostname.toLowerCase();
+      } catch {
+        host = "";
+      }
+      if (!isHttpsUrl(youtube) || !/(^|\.)(youtube\.com|youtu\.be)$/.test(host))
+        problems.push(
+          `${label}: the youtube address is an https address on youtube.com`,
+        );
+    }
     if (person.bio !== undefined && !isText(person.bio, 200))
       problems.push(`${label}: the bio is 1 to 200 characters`);
     if (person.links !== undefined) {
@@ -532,6 +555,7 @@ function peopleOf(board) {
     github: "",
     linkedin: "",
     links: {},
+    youtube: "",
     ...person,
   }));
   // A person answers to two names when their file names a GitHub handle: the file's own name, which
@@ -559,6 +583,7 @@ function peopleOf(board) {
       handle,
       linkedin: "",
       links: {},
+      youtube: "",
       name: handle,
     })),
   ];
