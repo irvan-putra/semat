@@ -71,7 +71,7 @@ rather than dropping it.
 - `title`: required, 1 to 80 characters.
 - `description`: optional, 1 to 400 characters when it is there. What it is, not a slogan. The form
   does not ask for it: the board reads it from the page, and a page with none leaves it out.
-- `category`: required, one of `tools`, `reading`, `events`, `community`. A judgement rather than a
+- `category`: required, one of the slugs in `data/categories.json`. A judgement rather than a
   fact: pick one and let the person you are working for agree.
 - `uploader`: required. A GitHub handle: letters, digits and single hyphens, not at either end, 39
   characters at most.

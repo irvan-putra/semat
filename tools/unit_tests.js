@@ -3845,8 +3845,24 @@ test("a hand-written category count or list is caught, and the fixed wording is 
     categories.hardcoded("one of the categories below", slugs),
     [],
   );
-  assert.deepEqual(categories.hardcoded("tools and games", slugs), []);
+  assert.deepEqual(categories.hardcoded("tools for the games", slugs), []);
   assert.deepEqual(categories.hardcoded("tools, games", ["tools"]), []);
+
+  // The exact line Irvan pointed at, which the first version of this rule read straight past
+  // because the slugs were backticked: "still outdated", AGENTS.md, 1 January 2027.
+  const pointed =
+    "- `category`: required, one of `tools`, `reading`, `events`, `community`. A judgement rather than a fact: pick one and let the person you are working for agree.";
+  assert.deepEqual(categories.hardcoded(pointed, slugs), [
+    "`tools`, `reading`",
+  ]);
+  assert.deepEqual(categories.hardcoded("pick one of tools and games", slugs), [
+    "tools and games",
+  ]);
+  // Prose that happens to contain two slugs is not a list, and must not be refused.
+  assert.deepEqual(
+    categories.hardcoded("Install dev tools, and open the games folder", slugs),
+    [],
+  );
 });
 
 test("the categories check reads the repository, and says which file writes the list by hand", () => {

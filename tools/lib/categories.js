@@ -58,9 +58,14 @@ function hardcoded(text, slugs) {
   ).exec(text);
   if (counted) found.push(counted[0]);
   if (slugs.length > 1) {
+    // A list of slugs, however it is punctuated: with a backtick round each name ("`tools`, `reading`"),
+    // with a comma or "and", and in any case. Two names in a row is the shape that goes stale, and the
+    // backticks are exactly what the first version missed (Irvan, 1 January 2027: "still outdated",
+    // pointing at AGENTS.md's `category` line, which the bare-name rule read straight past). \x60 is a
+    // backtick, written this way so the rule itself needs no escaping.
     const names = slugs.join("|");
     const listed = new RegExp(
-      `\\b(?:${names})\\b\\s*,\\s*\\b(?:${names})\\b`,
+      `[\x60]?(?:${names})[\x60]?\\s*(?:,|and)\\s*[\x60]?(?:${names})[\x60]?`,
       "i",
     ).exec(text);
     if (listed) found.push(listed[0]);
