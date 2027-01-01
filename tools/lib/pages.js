@@ -93,6 +93,7 @@ ${page.body}
 <script src="${page.base}assets/images.js" defer></script>
 <script src="${page.base}assets/copy.js" defer></script>
 <script src="${page.base}assets/shuffle.js" defer></script>
+<script src="${page.base}assets/youtube.js" defer></script>
 </body>
 </html>
 `;
@@ -406,6 +407,50 @@ ${feedbackBox(`${person.name}'s links`)}`,
 }
 
 /**
+ * The video a link points at, when it points at one: YouTube's watch, share, embed and shorts
+ * addresses all name the same id, and anything else is not a video. Irvan asked on 1 January 2027
+ * for a player on a video's page, loaded only when the reader asks for it.
+ * @param {string} url
+ */
+function youtubeId(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  if (host === "youtu.be") {
+    const id = parsed.pathname.slice(1).split("/")[0];
+    return id === "" ? null : id;
+  }
+  if (host !== "youtube.com" && host !== "m.youtube.com") return null;
+  if (parsed.pathname === "/watch") {
+    const id = parsed.searchParams.get("v");
+    return id === null || id === "" ? null : id;
+  }
+  const parts = parsed.pathname.split("/").filter((part) => part !== "");
+  if (parts.length >= 2 && ["embed", "shorts", "live"].includes(parts[0])) {
+    return parts[1];
+  }
+  return null;
+}
+
+/**
+ * The player, as a button: nothing is fetched from YouTube until a reader presses it, because a
+ * page nobody plays should send nothing to a site it does not need (Irvan, 1 January 2027). With
+ * scripts off the button does nothing and the page's own link is the way to the video.
+ * @param {string} id
+ */
+function youtubeEmbed(id) {
+  return `<div class="embed" data-youtube-id="${escapeHtml(id)}">
+<button type="button" class="button" data-youtube-play>Play the video</button>
+<p class="note">Nothing is loaded from YouTube until you press play, and then it comes from the
+no-cookie host.</p>
+</div>`;
+}
+
+/**
  * @param {{categories: any[], people: any[], entries: any[]}} board
  * @param {any} entry
  */
@@ -457,6 +502,7 @@ ${also}
 ${thumb}
 ${unmergeBox(board, entry)}
 ${counterLine(entry.slug)}
+${youtubeId(entry.url) === null ? "" : youtubeEmbed(youtubeId(entry.url))}
 <p class="open"><a class="button" href="${escapeHtml(entry.url)}" data-goatcounter-click="/entry/${entry.slug}/click" rel="noopener noreferrer">Open the link</a></p>
 ${feedbackBox(entry.title)}`,
   });
