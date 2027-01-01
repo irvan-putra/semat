@@ -5,6 +5,11 @@
     "description": "apps, libraries, services"
   },
   {
+    "slug": "games",
+    "name": "Games",
+    "description": "browser games and playable worlds"
+  },
+  {
     "slug": "reading",
     "name": "Reading",
     "description": "articles, papers, write-ups"
