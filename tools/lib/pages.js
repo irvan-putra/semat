@@ -444,7 +444,10 @@ function youtubeId(url) {
  */
 function youtubeEmbed(id) {
   const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
-  return `<div class="embed"><iframe src="${escapeHtml(src)}" title="The video" width="560" height="315" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  // No width or height attribute: the frame takes the width of the column it sits in, which is what
+  // keeps it inside a phone (Irvan, 1 January 2027). The stylesheet sets the 16:9 shape, and a frame
+  // with no attribute at all still fits when the stylesheet is stale or missing.
+  return `<div class="embed"><iframe src="${escapeHtml(src)}" title="The video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
 }
 
 /**

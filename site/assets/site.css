@@ -342,11 +342,13 @@ h1 .favicon {
    video's own shape rather than whatever height the page had. */
 .embed {
   margin: 0 0 20px;
+  max-width: 100%;
 }
 
 .embed iframe {
   width: 100%;
-  max-width: 720px;
+  max-width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
   border: 0;
   display: block;

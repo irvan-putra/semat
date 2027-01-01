@@ -3604,6 +3604,8 @@ test("a video's page offers a player, and every other page offers none", () => {
   );
   assert.match(video, /title="The video"/);
   assert.doesNotMatch(video, /autoplay/);
+  // No fixed width: a 560-pixel frame is wider than a phone and gets cut off there.
+  assert.doesNotMatch(video, /width="[0-9]+"/);
   assert.doesNotMatch(video, /data-youtube-play/);
   const site = pages.entryPage(data, data.entries[1]);
   assert.doesNotMatch(site, /data-youtube-play/);
